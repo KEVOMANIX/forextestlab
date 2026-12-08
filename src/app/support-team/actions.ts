@@ -13,6 +13,7 @@ import {
   sendSupportEmailReply,
   sendSupportMessageNotification,
 } from "@/lib/contact-email";
+import { configuredMailboxes, defaultMailboxAddress, findMailbox, replyMailbox } from "@/lib/support-mailboxes";
 import { publishSupportConversationChanged } from "@/lib/support-realtime";
 import {
   requireSupportAgent,
@@ -103,6 +104,7 @@ export async function replyToConversation(
         customerName: true,
         subject: true,
         channel: true,
+        mailbox: true,
         customerLastReadAt: true,
         lastCustomerNotificationAt: true,
       },
@@ -161,6 +163,7 @@ export async function replyToConversation(
             subject: recipient.subject,
             body,
             inReplyTo: recipient.inReplyTo,
+            mailbox: replyMailbox(recipient.mailbox),
           })
         : sendSupportMessageNotification({
             email,
@@ -543,28 +546,47 @@ export async function startOutboundConversation(
   return { ok: true, conversationId: conversation.id };
 }
 
+/** The addresses an agent can send from, for the compose window. */
+export async function sendingMailboxes(): Promise<{ address: string; name: string }[]> {
+  await requireSupportAgent();
+  return configuredMailboxes();
+}
+
+const EMAIL_PATTERN = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+
+/**
+ * Email anyone, as any configured company mailbox. The recipient is an account
+ * (userId) or any address typed in (to); an address that belongs to an account
+ * is linked to it. The thread keeps its mailbox, so the answer lands there and
+ * later replies go out from the same address.
+ */
 export async function sendSupportEmail(
   formData: FormData,
 ): Promise<WriteResult & { conversationId?: string }> {
   const actor = await supportWriter();
   const userId = clean(formData.get("userId"), 60);
+  const typed = clean(formData.get("to"), 254).toLowerCase();
+  const mailbox = findMailbox(clean(formData.get("from"), 254)) ?? findMailbox(defaultMailboxAddress());
   const subject =
-    clean(formData.get("subject"), 160) || "Message from ForexTestLab Support";
+    clean(formData.get("subject"), 160) || `Message from ${mailbox?.name ?? "ForexTestLab Support"}`;
   const body = clean(formData.get("body"), 8_000);
-  if (!userId) return { ok: false, message: "Choose who to email." };
+  if (!userId && !typed) return { ok: false, message: "Choose who to email." };
+  if (typed && !EMAIL_PATTERN.test(typed)) return { ok: false, message: "That email address doesn't look right." };
   if (!body) return { ok: false, message: "Write an email before sending." };
   const profile = await prisma.userProfile.findUnique({
-    where: { id: userId },
+    where: userId ? { id: userId } : { email: typed },
     select: { id: true, email: true, displayName: true },
   });
-  if (!profile) return { ok: false, message: "That account no longer exists." };
-  const recipientEmail = profile.email ?? "";
+  if (userId && !profile) return { ok: false, message: "That account no longer exists." };
+  const recipientEmail = profile?.email ?? typed;
+  const recipientName = profile?.displayName ?? null;
   try {
     await sendDirectSupportEmail({
       email: recipientEmail,
-      name: profile.displayName ?? recipientEmail.split("@")[0] ?? "Customer",
+      name: recipientName ?? recipientEmail.split("@")[0] ?? "there",
       subject,
       body,
+      mailbox: mailbox ?? undefined,
     });
   } catch (error) {
     await recordEmailFailure("support_direct", null, error);
@@ -580,6 +602,7 @@ export async function sendSupportEmail(
     {
       recipient: recipientEmail,
       subject,
+      from: mailbox?.address,
     },
     "support_email",
   );
@@ -589,13 +612,14 @@ export async function sendSupportEmail(
   const conversation = await prisma.$transaction(async (tx) => {
     const created = await tx.supportConversation.create({
       data: {
-        userId: profile.id,
+        userId: profile?.id ?? null,
         customerEmail: recipientEmail,
-        customerName: profile.displayName,
+        customerName: recipientName,
         subject: baseSubject(subject),
         category: "other",
         priority: "normal",
         channel: "email",
+        mailbox: mailbox?.address ?? null,
         status: "waiting_customer",
         assignedAgentId: actor.agent.id,
         assignedAgentName: actor.agent.displayName,

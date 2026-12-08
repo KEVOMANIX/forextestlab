@@ -3,6 +3,7 @@ import {
   Clock,
   Inbox,
   Layers,
+  Mail,
   Send,
   Star,
   Tag,
@@ -35,6 +36,7 @@ const QUEUES = [
 ] as const;
 
 export type RailLabel = { id: string; name: string; color: string };
+export type RailMailbox = { address: string; unread: number };
 
 /**
  * Gmail-style navigation: a compose button, the queues with their counts, and
@@ -47,12 +49,16 @@ export function QueueRail({
   unread,
   labels,
   activeLabel,
+  mailboxes = [],
+  activeMailbox = null,
 }: {
   queue: string;
   counts: QueueCounts;
   unread: number;
   labels: RailLabel[];
   activeLabel: string | null;
+  mailboxes?: RailMailbox[];
+  activeMailbox?: string | null;
 }) {
   const item = (active: boolean) =>
     `flex items-center gap-3 rounded-r-full py-2 pl-5 pr-4 text-[13px] transition-colors ${
@@ -76,7 +82,7 @@ export function QueueRail({
 
       <div className="min-h-0 flex-1 overflow-y-auto pb-3 pr-3">
         {QUEUES.map(({ id, label, icon: Icon }) => {
-          const active = !activeLabel && (queue === id || (id === "waiting" && queue === "customer"));
+          const active = !activeLabel && !activeMailbox && (queue === id || (id === "waiting" && queue === "customer"));
           const count = id in counts ? counts[id as keyof QueueCounts] : 0;
           return (
             <Link
@@ -94,6 +100,29 @@ export function QueueRail({
           );
         })}
 
+        {mailboxes.length > 0 && (
+          <>
+            <div className="mb-1 mt-5 flex items-center justify-between pl-5 pr-2 text-[13px] font-semibold">
+              Mailboxes
+            </div>
+            {mailboxes.map((mailbox) => (
+              <Link
+                key={mailbox.address}
+                href={`/support-team?queue=all&mailbox=${encodeURIComponent(mailbox.address)}`}
+                aria-current={activeMailbox === mailbox.address ? "page" : undefined}
+                className={item(activeMailbox === mailbox.address)}
+                title={mailbox.address}
+              >
+                <Mail size={15} aria-hidden className="shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{mailbox.address.split("@")[0]}@</span>
+                {mailbox.unread > 0 && (
+                  <span className="text-[12px] font-semibold">{mailbox.unread > 999 ? "999+" : mailbox.unread}</span>
+                )}
+              </Link>
+            ))}
+          </>
+        )}
+
         <div className="mb-1 mt-5 flex items-center justify-between pl-5 pr-2 text-[13px] font-semibold">
           Labels
         </div>
@@ -103,7 +132,7 @@ export function QueueRail({
               key={label.id}
               href={`/support-team?queue=all&label=${label.id}`}
               aria-current={activeLabel === label.id ? "page" : undefined}
-              className={item(activeLabel === label.id)}
+              className={item(activeLabel === label.id && !activeMailbox)}
             >
               <Tag size={15} aria-hidden className="shrink-0" style={{ color: label.color }} />
               <span className="min-w-0 flex-1 truncate capitalize">{label.name}</span>

@@ -12,6 +12,7 @@ import { MessageThread } from "@/components/support/team/MessageThread";
 import { QueueRail } from "@/components/support/team/QueueRail";
 import { prisma } from "@/lib/db";
 import { requireSupportAgent } from "@/lib/support";
+import { configuredMailboxes, defaultMailboxAddress, mailboxWhere } from "@/lib/support-mailboxes";
 
 const ACTIVE_STATUSES = [
   "new",
@@ -123,6 +124,7 @@ export default async function SupportTeamPage(props: {
     q?: string;
     sort?: string;
     label?: string;
+    mailbox?: string;
   }>;
 }) {
   const searchParams = await props.searchParams;
@@ -136,10 +138,13 @@ export default async function SupportTeamPage(props: {
   const readOnly = agent.role === "viewer";
 
   const label = searchParams?.label?.slice(0, 40) || null;
+  const mailbox = searchParams?.mailbox?.trim().toLowerCase().slice(0, 254) || null;
   const queueBase = queueWhere(queue, agent.id);
-  const base: Prisma.SupportConversationWhereInput = label
-    ? { AND: [queueBase, { tags: { some: { tagId: label } } }] }
-    : queueBase;
+  const filters: Prisma.SupportConversationWhereInput[] = [queueBase];
+  if (label) filters.push({ tags: { some: { tagId: label } } });
+  if (mailbox) filters.push(mailboxWhere(mailbox));
+  const base: Prisma.SupportConversationWhereInput =
+    filters.length > 1 ? { AND: filters } : queueBase;
   const where: Prisma.SupportConversationWhereInput = query
     ? {
         AND: [
@@ -184,6 +189,7 @@ export default async function SupportTeamPage(props: {
       starredCount,
       customerCount,
       labels,
+      mailboxGroups,
     ],
     preloaded,
   ] = await Promise.all([Promise.all([
@@ -245,6 +251,11 @@ export default async function SupportTeamPage(props: {
         take: 30,
         select: { id: true, name: true, color: true },
       }),
+      // Every mailbox that has mail, with its unread count, for the rail.
+      prisma.supportConversation.groupBy({
+        by: ["mailbox"],
+        _sum: { agentUnreadCount: true },
+      }),
     ]), selectedFromUrl ? loadConversation(selectedFromUrl) : null]);
 
   const queueCounts = {
@@ -255,6 +266,19 @@ export default async function SupportTeamPage(props: {
     resolved: resolvedCount,
     all: allCount,
   };
+
+  // Configured addresses first, then any other address mail arrived at.
+  const fallbackMailbox = defaultMailboxAddress();
+  const unreadByMailbox = new Map<string, number>();
+  for (const group of mailboxGroups) {
+    const address = group.mailbox ?? fallbackMailbox;
+    unreadByMailbox.set(address, (unreadByMailbox.get(address) ?? 0) + (group._sum.agentUnreadCount ?? 0));
+  }
+  const railMailboxes = configuredMailboxes().map((item) => item.address);
+  for (const address of unreadByMailbox.keys()) {
+    if (!railMailboxes.includes(address)) railMailboxes.push(address);
+  }
+  const mailboxes = railMailboxes.map((address) => ({ address, unread: unreadByMailbox.get(address) ?? 0 }));
 
   // Gmail-style: the list fills the screen until a conversation is opened.
   const selected = selectedFromUrl ? preloaded : null;
@@ -286,7 +310,7 @@ export default async function SupportTeamPage(props: {
   const now = Date.now();
   const listHref = `/support-team?queue=${queue}&sort=${sort}${
     query ? `&q=${encodeURIComponent(query)}` : ""
-  }${label ? `&label=${label}` : ""}`;
+  }${label ? `&label=${label}` : ""}${mailbox ? `&mailbox=${encodeURIComponent(mailbox)}` : ""}`;
   const linkedSession =
     customer?.sessions.find((session) => session.id === selected?.linkedSessionId) ??
     null;
@@ -299,6 +323,8 @@ export default async function SupportTeamPage(props: {
         unread={unreadTotal._sum.agentUnreadCount ?? 0}
         labels={labels}
         activeLabel={label}
+        mailboxes={mailboxes}
+        activeMailbox={mailbox}
       />
 
       {!selectedFromUrl ? (
@@ -306,14 +332,17 @@ export default async function SupportTeamPage(props: {
           conversations={conversations}
           queue={queue}
           queueLabel={
-            label
-              ? labels.find((item) => item.id === label)?.name ?? "Label"
-              : QUEUE_LABELS[queue] ?? "Conversations"
+            mailbox
+              ? mailbox
+              : label
+                ? labels.find((item) => item.id === label)?.name ?? "Label"
+                : QUEUE_LABELS[queue] ?? "Conversations"
           }
           queueCount={queueCount}
           query={query}
           sort={sort}
           label={label}
+          mailbox={mailbox}
           now={now}
           readOnly={readOnly}
           tabCounts={{ waiting: waitingCount, customer: customerCount }}

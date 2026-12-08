@@ -177,6 +177,9 @@ model SupportConversation {
   category                   String                   @default("other")
   priority                   String                   @default("normal")
   channel                    String                   @default("widget")
+  /// The company address the thread belongs to (kelvin@…, billing@…). Null is
+  /// the default support address. Replies are sent from it.
+  mailbox                    String?
   status                     String                   @default("open")
   assignedAgent              SupportAgent?            @relation(fields: [assignedAgentId], references: [id], onDelete: SetNull)
   assignedAgentId            String?
@@ -206,6 +209,7 @@ model SupportConversation {
   @@index([assignedAgentId, status, updatedAt])
   @@index([priority, status, updatedAt])
   @@index([visitorId, updatedAt])
+  @@index([mailbox, lastMessageAt])
   @@index([userId, updatedAt])
   @@index([lastMessageAt])
 }

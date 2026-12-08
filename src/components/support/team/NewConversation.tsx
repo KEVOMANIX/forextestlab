@@ -1,18 +1,23 @@
 "use client";
 
-import { Loader2, PenLine, Search, UserRound } from "lucide-react";
+import { AtSign, Loader2, PenLine, Search, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Modal } from "@/components/support/team/controls";
 import {
   searchOutboundRecipients,
+  sendingMailboxes,
   sendSupportEmail,
   startOutboundConversation,
 } from "@/app/support-team/actions";
 import { SUPPORT_PRIORITIES } from "@/lib/support-client";
 
+/** id is empty for an address typed in that has no account. */
 type Recipient = { id: string; email: string; displayName: string | null };
+type Mailbox = { address: string; name: string };
+
+const EMAIL_PATTERN = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 type SendResult = { ok: boolean; message?: string; conversationId?: string };
 
 /**
@@ -37,7 +42,23 @@ export function NewConversation({ variant = "small" }: { variant?: "small" | "co
   const [delivery, setDelivery] = useState<"email" | "chat">("email");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
+  const [from, setFrom] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open || mailboxes.length) return;
+    sendingMailboxes()
+      .then((list) => {
+        setMailboxes(list);
+        setFrom((current) => current || list[0]?.address || "");
+      })
+      .catch(() => setMailboxes([]));
+  }, [open, mailboxes.length]);
+
+  const typedEmail = query.trim().toLowerCase();
+  const canEmailTyped =
+    EMAIL_PATTERN.test(typedEmail) && !results.some((found) => found.email.toLowerCase() === typedEmail);
 
   // Debounced, and every response checked against the query that is current by
   // the time it lands: a slow lookup for "sa" must not overwrite the results
@@ -91,13 +112,15 @@ export function NewConversation({ variant = "small" }: { variant?: "small" | "co
     setBusy(true);
     setError(null);
     const form = new FormData();
-    form.set("userId", recipient.id);
+    if (recipient.id) form.set("userId", recipient.id);
+    else form.set("to", recipient.email);
+    form.set("from", from);
     form.set("subject", subject);
     form.set("body", body);
     form.set("priority", priority);
     try {
       const result: SendResult =
-        delivery === "email"
+        delivery === "email" || !recipient.id
           ? await sendSupportEmail(form)
           : await startOutboundConversation(form);
       if (!result.ok) {
@@ -135,7 +158,7 @@ export function NewConversation({ variant = "small" }: { variant?: "small" | "co
         {variant === "compose" ? "New message" : "New"}
       </button>
 
-      <Modal open={open} onClose={close} title="Message a customer">
+      <Modal open={open} onClose={close} title="New message">
         {recipient ? (
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-3 rounded-lg bg-[var(--app-panel-2)] px-3 py-2">
@@ -169,7 +192,24 @@ export function NewConversation({ variant = "small" }: { variant?: "small" | "co
               />
             </label>
 
-            <div className="grid grid-cols-2 gap-2 rounded-lg border app-border bg-[var(--app-panel-2)] p-1">
+            {(delivery === "email" || !recipient.id) && mailboxes.length > 0 && (
+              <label className="block">
+                <span className="text-[11px] font-semibold app-muted">From</span>
+                <select
+                  value={from}
+                  onChange={(event) => setFrom(event.target.value)}
+                  className="mt-1 h-9 w-full rounded-lg border app-border bg-[var(--app-panel-2)] px-2 text-xs outline-none focus-visible:border-brand-400"
+                >
+                  {mailboxes.map((mailbox) => (
+                    <option key={mailbox.address} value={mailbox.address}>
+                      {mailbox.name} &lt;{mailbox.address}&gt;
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {recipient.id && <div className="grid grid-cols-2 gap-2 rounded-lg border app-border bg-[var(--app-panel-2)] p-1">
               <button
                 type="button"
                 onClick={() => setDelivery("email")}
@@ -184,7 +224,7 @@ export function NewConversation({ variant = "small" }: { variant?: "small" | "co
               >
                 Support chat
               </button>
-            </div>
+            </div>}
 
             <label className="block">
               <span className="text-[11px] font-semibold app-muted">
@@ -226,9 +266,9 @@ export function NewConversation({ variant = "small" }: { variant?: "small" | "co
             )}
 
             <p className="text-[11px] leading-5 app-muted">
-              {delivery === "email"
-                ? "Email only sends directly to the customer and does not create a chat conversation."
-                : "Support chat opens a conversation in the customer&apos;s support panel and emails them a notification."}
+              {delivery === "email" || !recipient.id
+                ? "Sends an email from the address above. Their reply comes back to that mailbox here."
+                : "Support chat opens a conversation in the customer's support panel and emails them a notification."}
             </p>
 
             <div className="flex justify-end gap-2 pt-1">
@@ -248,7 +288,7 @@ export function NewConversation({ variant = "small" }: { variant?: "small" | "co
                 {busy && (
                   <Loader2 size={13} className="animate-spin" aria-hidden />
                 )}
-                {delivery === "email" ? "Send email" : "Send message"}
+                {delivery === "email" || !recipient.id ? "Send email" : "Send message"}
               </button>
             </div>
           </div>
@@ -268,13 +308,32 @@ export function NewConversation({ variant = "small" }: { variant?: "small" | "co
                   ref={searchRef}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search by name or email"
+                  placeholder="Search accounts, or type any email address"
                   className="h-9 w-full rounded-lg border app-border bg-[var(--app-panel-2)] pl-9 pr-3 text-xs outline-none focus-visible:border-brand-400"
                 />
               </span>
             </label>
 
             <div className="mt-3 min-h-[9rem]">
+              {canEmailTyped && !searching && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecipient({ id: "", email: typedEmail, displayName: null });
+                    setDelivery("email");
+                    setError(null);
+                  }}
+                  className="mb-1 flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-left transition-colors hover:bg-white/[0.04]"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-400/15 text-brand-200">
+                    <AtSign size={14} aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-semibold">Email {typedEmail}</span>
+                    <span className="block truncate text-[11px] app-muted">Anyone, account or not</span>
+                  </span>
+                </button>
+              )}
               {query.trim().length < 2 ? (
                 <p className="py-10 text-center text-[11px] app-muted">
                   Type at least two characters to search accounts.
@@ -285,10 +344,12 @@ export function NewConversation({ variant = "small" }: { variant?: "small" | "co
                   Searching
                 </p>
               ) : results.length === 0 ? (
-                <p className="py-10 text-center text-[11px] app-muted">
-                  No account matches “{query.trim()}”. Only registered accounts
-                  can be messaged here.
-                </p>
+                canEmailTyped ? null : (
+                  <p className="py-10 text-center text-[11px] app-muted">
+                    No account matches “{query.trim()}”. Type a full email
+                    address to email someone without an account.
+                  </p>
+                )
               ) : (
                 <ul className="divide-y app-border">
                   {results.map((found) => (

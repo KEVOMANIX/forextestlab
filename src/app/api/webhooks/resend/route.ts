@@ -5,9 +5,11 @@ import { Webhook } from "svix";
 import { prisma } from "@/lib/db";
 import { recordEmailFailure } from "@/lib/email-failures";
 import { baseSubject, messageIdVariants, referencedMessageIds, sameThreadSubject } from "@/lib/support-email-threading";
+import { inboundMailbox, mailboxWhere } from "@/lib/support-mailboxes";
 import { publishSupportConversationChanged } from "@/lib/support-realtime";
 
 export const runtime = "nodejs";
+
 
 const ADDRESS_CATEGORIES: Record<string, string> = {
   support: "other",
@@ -189,7 +191,10 @@ export async function POST(request: Request) {
     const recipients = (email.to?.length ? email.to : (data.to ?? [])).map(
       address,
     );
-    const localPart = (recipients[0]?.split("@")[0] ?? "support").toLowerCase();
+    // The company address it was sent to is the thread's mailbox, and the
+    // address our answers come from.
+    const mailbox = inboundMailbox(recipients);
+    const localPart = ((mailbox ?? recipients[0] ?? "support").split("@")[0] ?? "support").toLowerCase();
     const category = ADDRESS_CATEGORIES[localPart] ?? "other";
     const body = stripQuotedReply(
       email.text || plainText(email.html) || "(Email contained no readable text.)",
@@ -225,7 +230,9 @@ export async function POST(request: Request) {
       const candidates = answered
         ? []
         : await tx.supportConversation.findMany({
-            where: openEmailThread,
+            // By subject only within the same mailbox: "Hello" to kelvin@ and
+            // "Hello" to billing@ are different conversations.
+            where: { AND: [openEmailThread, mailboxWhere(mailbox)] },
             orderBy: { lastMessageAt: "desc" },
             take: 50,
             select: { id: true, subject: true },
@@ -267,6 +274,7 @@ export async function POST(request: Request) {
           subject: baseSubject(subject),
           category,
           channel: "email",
+          mailbox,
           status: "open",
           agentUnreadCount: 1,
           lastMessageAt: now,

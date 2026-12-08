@@ -57,6 +57,7 @@ export function ConversationList({
   query,
   sort,
   label,
+  mailbox = null,
   now,
   readOnly,
   tabCounts,
@@ -68,14 +69,15 @@ export function ConversationList({
   query: string;
   sort: string;
   label: string | null;
+  mailbox?: string | null;
   now: number;
   readOnly: boolean;
   tabCounts: { waiting: number; customer: number };
 }) {
   const sortLabel =
     SORT_OPTIONS.find((option) => option.id === sort)?.label ?? SORT_OPTIONS[0].label;
-  const extra = `${query ? `&q=${encodeURIComponent(query)}` : ""}${label ? `&label=${label}` : ""}`;
-  const showTabs = !label && TABS.some((tab) => tab.id === queue);
+  const extra = `${query ? `&q=${encodeURIComponent(query)}` : ""}${label ? `&label=${label}` : ""}${mailbox ? `&mailbox=${encodeURIComponent(mailbox)}` : ""}`;
+  const showTabs = !label && !mailbox && TABS.some((tab) => tab.id === queue);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -84,6 +86,7 @@ export function ConversationList({
           <input type="hidden" name="queue" value={queue} />
           <input type="hidden" name="sort" value={sort} />
           {label && <input type="hidden" name="label" value={label} />}
+          {mailbox && <input type="hidden" name="mailbox" value={mailbox} />}
           <Search
             size={17}
             aria-hidden

@@ -495,6 +495,7 @@ export async function sendSupportEmailReply({
   subject,
   body,
   inReplyTo,
+  mailbox,
 }: {
   email: string;
   name: string;
@@ -506,15 +507,18 @@ export async function sendSupportEmailReply({
    * how the inbound webhook finds this conversation again.
    */
   inReplyTo?: string | null;
+  /** The company mailbox the thread belongs to; the reply comes from it. */
+  mailbox?: { address: string; name: string };
 }): Promise<void> {
   const config = getSmtpConfig();
   const emailSubject = /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`;
   const safeBody = escapeHtml(body).replace(/\r?\n/g, "<br>");
+  const signature = mailbox?.name ?? "ForexTestLab Support";
 
   await deliver(config, {
-    from: sender("ForexTestLab Support", config.from),
+    from: mailbox ? `${mailbox.name} <${mailbox.address}>` : sender("ForexTestLab Support", config.from),
     to: email,
-    replyTo: config.to,
+    replyTo: mailbox?.address ?? config.to,
     subject: emailSubject,
     ...(inReplyTo ? { headers: { "In-Reply-To": inReplyTo, References: inReplyTo } } : {}),
     text: [
@@ -523,11 +527,12 @@ export async function sendSupportEmailReply({
       body,
       "",
       "Kind regards,",
-      "ForexTestLab Support",
+      signature,
     ].join("\n"),
     html: renderBrandEmail({
-      preheader: `ForexTestLab Support replied to ${subject}.`,
-      eyebrow: "Support reply",
+      preheader: `${signature} replied to ${subject}.`,
+      eyebrow: mailbox ? "Reply" : "Support reply",
+      closing: signature,
       title: emailSubject,
       intro: `Hi ${name},`,
       contentHtml: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:25px;color:#344a5a">${safeBody}</div>`,
@@ -541,23 +546,28 @@ export async function sendDirectSupportEmail({
   name,
   subject,
   body,
+  mailbox,
 }: {
   email: string;
   name: string;
   subject: string;
   body: string;
+  /** The company mailbox to send as; the answer comes back to that mailbox. */
+  mailbox?: { address: string; name: string };
 }): Promise<void> {
   const config = getSmtpConfig();
   const safeBody = escapeHtml(body).replace(/\r?\n/g, "<br>");
+  const signature = mailbox?.name ?? "ForexTestLab Support";
   await deliver(config, {
-    from: sender("ForexTestLab Support", config.from),
+    from: mailbox ? `${mailbox.name} <${mailbox.address}>` : sender("ForexTestLab Support", config.from),
     to: email,
-    replyTo: config.to,
+    replyTo: mailbox?.address ?? config.to,
     subject,
-    text: [`Hi ${name},`, "", body, "", "ForexTestLab Support"].join("\n"),
+    text: [`Hi ${name},`, "", body, "", signature].join("\n"),
     html: renderBrandEmail({
       preheader: subject,
-      eyebrow: "Message from support",
+      eyebrow: mailbox ? "Message" : "Message from support",
+      closing: signature,
       title: subject,
       intro: `Hi ${name},`,
       contentHtml: `<p style="margin:0;font-family:Arial,sans-serif;font-size:15px;line-height:25px;color:#344a5a">${safeBody}</p>`,

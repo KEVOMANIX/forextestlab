@@ -19,6 +19,20 @@ SERVICE=forextestlab
 BRANCH=aws-lightsail
 URL=http://127.0.0.1:3000/api/version
 
+# Public pages are cached at Cloudflare; a release must clear them so no one
+# gets HTML that points at the previous build's files. Needs a purge-only token
+# in .deploy/cloudflare.env (CLOUDFLARE_ZONE_ID, CLOUDFLARE_PURGE_TOKEN).
+purge_cdn() {
+  [ -f "$STATE/cloudflare.env" ] || return 0
+  # shellcheck disable=SC1091
+  . "$STATE/cloudflare.env"
+  if curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/purge_cache"       -H "Authorization: Bearer $CLOUDFLARE_PURGE_TOKEN" -H "Content-Type: application/json"       --data '{"purge_everything":true}' >/dev/null; then
+    echo "Cloudflare cache cleared"
+  else
+    echo "Warning: Cloudflare cache purge failed"
+  fi
+}
+
 active_slot() { sed -n 's/^NEXT_DIST_DIR=//p' "$STATE/slot.env" 2>/dev/null || true; }
 live_version() { curl -fsS --max-time 5 "$URL" 2>/dev/null | sed -n 's/.*"version":"\([^"]*\)".*/\1/p'; }
 
@@ -49,6 +63,7 @@ case "${1:-deploy}" in
     if switch_to "$slot" "$version"; then
       echo "$current $current_version" > "$STATE/previous"
       echo "$(date -u +%FT%TZ) rollback $version $slot" >> "$STATE/releases.log"
+      purge_cdn
       echo "Rolled back to $version"
     else
       echo "Rollback did not come up as $version; check: journalctl -u $SERVICE -n 50"; exit 1
@@ -82,6 +97,7 @@ case "${1:-deploy}" in
     if switch_to "$target" "$version"; then
       echo "${current:-.next} $current_version" > "$STATE/previous"
       echo "$(date -u +%FT%TZ) deploy $version $target" >> "$STATE/releases.log"
+      purge_cdn
       echo "Live: $version"
     else
       echo "New build did not answer as $version; switching back."

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Check, Loader2, ShieldCheck } from "lucide-react";
+import { trackProductEvent } from "@/components/ProductAnalytics";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
@@ -232,6 +233,7 @@ export function LocalizedPricing({
     }
     setError(undefined);
     setOpeningPriceId(priceId);
+    trackProductEvent("checkout_started");
     const response = await fetch("/api/billing/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -12,6 +12,17 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.2.0 — 2026-12-09
+
+### Added
+- Admin → Analytics: an ordered sign-up funnel (visit → pricing → sign-up started →
+  signed up → first backtest → completed → checkout → paid) with drop-off per step.
+- New funnel events: sign-up started and checkout opened.
+- The deploy script clears the Cloudflare cache after a release, once a purge token is installed.
+
+### Changed
+- Learn article screenshots are WebP (1.2 MB → 0.4 MB in total) and load lazily.
+
 ## 1.1.0 — 2026-12-09
 
 ### Added

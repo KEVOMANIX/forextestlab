@@ -18,7 +18,7 @@ Open [Strategy Lab](/app/strategies) and create or open a strategy. The strategy
 
 You don't need to know Pine Script. Every change the AI makes is ordinary code in the editor, so you can read it, edit it yourself, and save it like any other script.
 
-![Strategy Lab with the AI chat, the London breakout test on the chart, and the generated Pine code](/learn/ai-strategy-builder-20261125.png "The AI lists the rules it used, checks the code, and shows the test result in the chat.")
+![Strategy Lab with the AI chat, the London breakout test on the chart, and the generated Pine code](/learn/ai-strategy-builder-20261125.webp "The AI lists the rules it used, checks the code, and shows the test result in the chat.")
 
 ## Describe the strategy
 

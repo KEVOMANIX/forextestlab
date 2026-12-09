@@ -22,7 +22,7 @@ Write down four things before opening the chart: the setup that permits an entry
 
 In [New backtest](/app/backtest), choose a market and set the replay length. Under **Replay period**, turn on **Blind backtest**. The date fields disappear and the setup explains that a period will be selected when you start. In the screenshot below, the Free plan selects a 31-day period; available lengths depend on your plan.
 
-![New backtest setup with Blind backtest checked and a message that dates remain hidden during replay](/learn/blind-backtest-setup-20261107.png "The date picker is replaced by a random-period explanation.")
+![New backtest setup with Blind backtest checked and a message that dates remain hidden during replay](/learn/blind-backtest-setup-20261107.webp "The date picker is replaced by a random-period explanation.")
 
 Start the replay and make decisions only from information the chart has revealed. Step through candles when an entry condition needs a close to confirm it. Put the planned stop and target into the order ticket rather than reconstructing them after the outcome. The replay workspace provides the chart, order controls, and Journal for that record.
 

@@ -58,7 +58,7 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
               <a href={block.src} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl border border-white/10 bg-surface-900" aria-label={`Open full screenshot: ${block.alt}`}>
                 {/* Preserve each product screenshot's actual aspect ratio and full resolution. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={block.src} alt={block.alt} decoding="async" className="block h-auto w-full" />
+                <img src={block.src} alt={block.alt} loading="lazy" decoding="async" className="block h-auto w-full" />
               </a>
               {block.caption && <figcaption className="mt-2 text-sm text-slate-400">{block.caption}</figcaption>}
             </figure>

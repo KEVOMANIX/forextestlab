@@ -16,11 +16,11 @@ takeaways:
 
 Open [New backtest](/app/backtest) and select **Choose markets**. Search for a symbol or use a category such as Forex, Metals, or Energies. A repeated symbol is intentional: EUR/USD from Dukascopy and EUR/USD from HistData are separate listings. The provider name is shown at the right of each row. One replay uses one provider; selecting a second market from a different provider is not a way to blend their prices.
 
-![Market picker showing separate Dukascopy and HistData rows for the same currency pairs](/learn/choose-markets-20261107.png "The provider label is part of the market choice. Click the image to inspect the full screenshot.")
+![Market picker showing separate Dukascopy and HistData rows for the same currency pairs](/learn/choose-markets-20261107.webp "The provider label is part of the market choice. Click the image to inspect the full screenshot.")
 
 After selecting the market, look at **Available** below the replay period. That range tells you what this listing can currently replay. Choose a start and end date inside it. Do not assume that two providers cover identical dates or have identical quotes just because the symbol matches.
 
-![New backtest setup with EUR/USD selected, a one-month replay period, and the available date range](/learn/new-backtest-setup-20261107.png "The available range appears under the period controls after you select a market.")
+![New backtest setup with EUR/USD selected, a one-month replay period, and the available date range](/learn/new-backtest-setup-20261107.webp "The available range appears under the period controls after you select a market.")
 
 ## Make comparisons fair
 

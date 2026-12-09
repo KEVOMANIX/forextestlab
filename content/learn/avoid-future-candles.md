@@ -32,7 +32,7 @@ If you think switching timeframe has shown you prices from after the replay time
 
 **Go to** moves the replay to a session open or close, a date and time, or a price level. Moving **Forward** plays through to the destination. Moving **Backward** rewinds, and the panel warns that rewinding undoes trades opened after the destination.
 
-![Go to panel on the Date & time tab with Backward selected, listing Previous day, Previous week, and Pick a date and time](/learn/go-to-rewind-20261120.png "Backward destinations rewind the replay. Trades opened after that point are removed.")
+![Go to panel on the Date & time tab with Backward selected, listing Previous day, Previous week, and Pick a date and time](/learn/go-to-rewind-20261120.webp "Backward destinations rewind the replay. Trades opened after that point are removed.")
 
 A rewind is useful for checking how a setup formed. It is not a way to retake a trade you already saw play out. If you rewind and trade the same move again, write in the journal that it was a second attempt, or mark it **Experimental** so it stays out of your performance figures.
 

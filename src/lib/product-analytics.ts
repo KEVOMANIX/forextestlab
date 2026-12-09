@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 
 export const PRODUCT_EVENT_NAMES = [
   "page_view",
+  "signup_started",
   "signup_completed",
   "backtest_created",
   "backtest_completed",

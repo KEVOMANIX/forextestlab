@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { trackProductEvent } from "@/components/ProductAnalytics";
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -80,6 +81,7 @@ export function AuthForm({
     setBusy("google");
     setError(null);
     setMessage(null);
+    if (mode === "sign-up") trackProductEvent("signup_started");
     // The server picks the flow: direct Google (our domain shown on Google's
     // account chooser) or the Supabase-hosted OAuth fallback.
     window.location.assign(`/auth/google/start?next=${encodeURIComponent(safeNextPath())}`);
@@ -109,6 +111,7 @@ export function AuthForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       }).catch(() => null);
+      trackProductEvent("signup_started");
       if (check?.status === 422) {
         const body = (await check.json().catch(() => null)) as { message?: string } | null;
         setError(body?.message ?? "Please use a permanent email address.");

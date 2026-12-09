@@ -28,7 +28,7 @@ Open [New backtest](/app/backtest). Fill in four sections:
 
 Set the **Starting account balance**, then press **Start backtest**.
 
-![New backtest form with Session details, Markets, Session type, starting balance, and Replay period](/learn/new-backtest-setup-20261107.png "The New backtest form. The available range appears after you choose a market.")
+![New backtest form with Session details, Markets, Session type, starting balance, and Replay period](/learn/new-backtest-setup-20261107.webp "The New backtest form. The available range appears after you choose a market.")
 
 > [!NOTE]
 > The Free plan gives you three new sessions each calendar month on the seven major pairs, each covering up to 31 days of history from any point in the past. Those 31 days are the length of the test, not a time limit on your account. [Compare plans](/pricing).

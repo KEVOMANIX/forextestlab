@@ -751,6 +751,7 @@
   color: #10211b !important;
 }
 .marketing-light ::selection { background: rgb(69 214 168 / 0.28); color: #10211b; }
+.app-theme-surface.light ::selection, .app-shell.light ::selection { background: rgb(22 199 132 / 0.24); color: #10211b; }
 
 /* Navigation and footer should read as native light surfaces, not inverted
    copies of their former dark treatment. */

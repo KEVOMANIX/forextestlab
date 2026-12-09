@@ -15,7 +15,7 @@ import type { Prisma } from "@/generated/prisma/client";
 export type Mailbox = { address: string; name: string };
 
 const DEFAULT_MAILBOXES =
-  "support:ForexTestLab Support,kelvin:Kelvin at ForexTestLab,hello:ForexTestLab,billing:ForexTestLab Billing,admin:ForexTestLab";
+  "support:ForexTestLab Support,kelvin:Kelvin at ForexTestLab,hello:ForexTestLab,info:ForexTestLab,partners:ForexTestLab Partnerships,billing:ForexTestLab Billing,admin:ForexTestLab";
 
 function bareAddress(value: string): string {
   const match = value.match(/<([^>]+)>/);

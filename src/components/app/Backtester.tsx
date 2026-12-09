@@ -1165,21 +1165,6 @@ export function Backtester({
       resumeAfterConfirm: false,
     });
   };
-  const forkSession = async () => {
-    if (!state || state.anonymous) return;
-    // Local playback is intentionally ahead of server checkpoints. Pause first
-    // so the fork is created from the exact candle visible to the trader.
-    await actions.pause();
-    const response = await fetch(`/api/backtest/sessions/${state.sessionId}/branch`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: `${state.config.name || state.config.symbol} · alternative` }),
-    });
-    const result = await response.json() as { ok?: boolean; sessionId?: string; error?: string };
-    if (response.ok && result.sessionId) {
-      router.push(`/app/backtest?session=${encodeURIComponent(result.sessionId)}`);
-    }
-  };
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[var(--app-bg)]">

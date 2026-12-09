@@ -1,6 +1,7 @@
 import { ArrowRight, Info } from "lucide-react";
 import Link from "next/link";
 
+import { AppVersion } from "@/components/AppVersion";
 import { Logo } from "@/components/Logo";
 import { siteConfig } from "@/lib/site";
 
@@ -124,6 +125,8 @@ export function AppFooter() {
               <p className="whitespace-nowrap text-[10px] app-muted">
                 © {year} {siteConfig.company}. All rights reserved.
               </p>
+              <span className="hidden h-3 w-px bg-[var(--app-border)] sm:block" aria-hidden />
+              <AppVersion className="whitespace-nowrap text-[10px] app-muted" />
             </div>
           </div>
         </div>

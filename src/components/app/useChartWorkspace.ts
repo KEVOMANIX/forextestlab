@@ -168,6 +168,10 @@ export function useChartWorkspace(
   const lastSavedRef = useRef("");
   const savePendingRef = useRef<Promise<void> | null>(null);
   const retryAfterRef = useRef(0);
+  // Read by the one-time local restore below, which must not re-run (and
+  // overwrite synced settings) just because sign-in state settles.
+  const signedInRef = useRef(signedIn);
+  signedInRef.current = signedIn;
 
   useEffect(() => {
     const saved = parse<Partial<ChartSettings> | null>(
@@ -178,7 +182,7 @@ export function useChartWorkspace(
       const migrated = migrateHighImpactNewsDefault(
         storageKey,
         saved,
-        signedIn ? "local" : "local-only",
+        signedInRef.current ? "local" : "local-only",
       );
       setSettings((current) => ({ ...current, ...migrated }));
     }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import { AdminNav } from "@/components/admin/AdminNav";
+import { DeploymentRefresh } from "@/components/app/DeploymentRefresh";
+import { AppVersion } from "@/components/AppVersion";
 import { AppThemeProvider } from "@/components/app/ThemeContext";
 import { requireAdmin } from "@/lib/admin";
 import { freePreviewActive } from "@/lib/billing/plan-preview";
@@ -30,8 +32,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <button type="submit" className="btn-secondary px-4 py-2 text-xs">{previewFree ? "Exit Free preview" : "View as Free"}</button>
             </form>
             {children}
+            <AppVersion className="mt-10 text-center text-[11px] app-muted" />
           </div>
         </main>
+        <DeploymentRefresh />
       </div>
     </AppThemeProvider>
   );

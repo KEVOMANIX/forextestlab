@@ -649,8 +649,7 @@ function inputNumber(inputs: IndicatorInstance["inputs"], key: string, fallback:
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-function sessionSettings(indicator: IndicatorInstance): { timezone: string; lookbackDays: number; showBoxes: boolean; sessions: MarketSession[] } {
-  const inputs = indicator.inputs;
+function sessionSettings(inputs: IndicatorInstance["inputs"]): { timezone: string; lookbackDays: number; showBoxes: boolean; sessions: MarketSession[] } {
   const make = (id: string, fallback: Omit<MarketSession, "id" | "enabled">): MarketSession => {
     const startMinutes = dividerMinutes(inputString(inputs, `${id}Start`, String(fallback.startMinutes))) ?? fallback.startMinutes;
     const endMinutes = dividerMinutes(inputString(inputs, `${id}End`, String(fallback.endMinutes))) ?? fallback.endMinutes;
@@ -820,8 +819,9 @@ function MarketSessionLayer({
   // Range discovery is data work, not viewport work. Keeping it memoized means
   // panning, zooming and vertical scaling only project a small fixed set of
   // already-known sessions instead of re-reading the entire candle history.
+  const inputs = indicator.inputs;
   const sessionData = useMemo(() => {
-    const configured = sessionSettings(indicator);
+    const configured = sessionSettings(inputs);
     const first = Number(candles[0]?.time ?? 0) * 1_000;
     const last = Number(candles.at(-1)?.time ?? 0) * 1_000;
     const cutoff = last - configured.lookbackDays * 24 * 60 * 60 * 1_000;
@@ -836,7 +836,7 @@ function MarketSessionLayer({
       days.add(`${local.year}-${local.month}-${local.day}`);
     }
     return { configured, first, last, ranges, days };
-  }, [candles, indicator.inputs]);
+  }, [candles, inputs]);
   if (!indicator.visible || candles.length === 0 || TIMEFRAME_MS[timeframe] > TIMEFRAME_MS["1h"]) return null;
   const { configured, first, last, ranges, days } = sessionData;
   const timeScale = chart.timeScale();
@@ -2215,64 +2215,6 @@ export default function PriceChart({
       if (chartRef.current !== chart) return;
       keepLatestPriceVisible(true);
     });
-  }
-
-  /**
-   * Apply a stored time range, but only once the chart has bars.
-   *
-   * Lightweight Charts throws when asked to convert times to coordinates on an
-   * empty series, and an uncaught throw in an effect takes the whole workspace
-   * down — every cell, not just this one. A cell cloned into a new grid layout is
-   * exactly that case: it mounts with a stored range and its candles arrive a
-   * frame or two later. So the range waits for its data rather than being applied
-   * to an empty chart, and a range the series can't honour falls back to the
-   * default viewport instead of failing.
-   *
-   * Returns whether the stored range was applied.
-   */
-  function restoreSavedTimeRange(): boolean {
-    const saved = savedTimeRangeRef.current;
-    const scale = chartRef.current?.timeScale();
-    if (!saved || !scale) return false;
-    if (saved.timeframe !== displayTimeframeRef.current) return false;
-    if (displayRef.current.length === 0) return false;
-    try {
-      setFollowLatest(true);
-      // setVisibleRange expects timestamps owned by the target axis. Passing
-      // arbitrary 15m edge times into a 4h chart can resolve both edges to the
-      // same coarse candle, collapsing its logical scale and projecting every
-      // lower-timeframe drawing at x=0. Expand to the surrounding real/context
-      // or whitespace bars on the new timeframe before restoring the window.
-      const axisTimes = [
-        ...(drawingCandlesRef.current ?? []).map((candle) => Number(candle.time)),
-        ...futureTimesRef.current,
-      ].filter((time, index, values) => Number.isFinite(time) && (index === 0 || time !== values[index - 1]));
-      let range = saved.range;
-      if (axisTimes.length >= 2) {
-        let fromIndex = 0;
-        while (fromIndex + 1 < axisTimes.length && axisTimes[fromIndex + 1]! <= Number(saved.range.from)) {
-          fromIndex += 1;
-        }
-        let toIndex = fromIndex;
-        while (toIndex < axisTimes.length && axisTimes[toIndex]! < Number(saved.range.to)) {
-          toIndex += 1;
-        }
-        toIndex = Math.min(axisTimes.length - 1, Math.max(toIndex, fromIndex + 1));
-        range = {
-          from: axisTimes[fromIndex]! as UTCTimestamp,
-          to: axisTimes[toIndex]! as UTCTimestamp,
-        };
-      }
-      scale.setVisibleRange(range);
-      chartRef.current?.priceScale("right").applyOptions({ autoScale: true });
-      savedTimeRangeRef.current = null;
-      setFollowLatest(replayRunningRef.current, replayRunningRef.current ? undefined : "saved-range");
-      return true;
-    } catch {
-      // Keep it pending. A higher timeframe's context series may still be in
-      // flight; loadHistoryPage retries once those bars are attached.
-      return false;
-    }
   }
 
   function updateViewportDiagnostics() {

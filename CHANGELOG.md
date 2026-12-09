@@ -1,0 +1,41 @@
+# Changelog
+
+ForexTestLab uses [semantic versioning](https://semver.org): MAJOR.MINOR.PATCH.
+
+- **PATCH** (1.1.1): fixes only.
+- **MINOR** (1.2.0): new features that change nothing people rely on.
+- **MAJOR** (2.0.0): changes that break existing sessions, data or workflows.
+
+Every build is identified as `<version>+<commit>`, e.g. `1.1.0+a1b2c3d`. It is
+shown in the app and admin footers and at `/api/version`. To release a new
+version: bump `version` in package.json (`npm version minor --no-git-tag-version`),
+add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
+`scripts/deploy.sh` on the server.
+
+## 1.1.0 — 2026-12-09
+
+### Added
+- Versioned releases: every build carries its own version; app and admin footers show it.
+- "New version available" banner in the app, account, admin and support inbox,
+  so an open tab is refreshed before its buttons stop working.
+- Deploys build beside the live site and switch over; `scripts/deploy.sh rollback`
+  returns to the previous build instantly.
+- Support inbox: a mailbox per company address (support@, kelvin@, info@,
+  partners@, hello@, billing@, admin@); send from any of them to any address.
+- Strategy Lab AI strategy builder (chat, chart and code side by side).
+- Sign-up refuses throwaway email domains.
+
+### Changed
+- Emails written in the support inbox no longer repeat the subject as a banner and headline.
+- Help is now "Chat with us" in the launcher and sidebar.
+- AI Analyst and Insights use Gemini 3.1 Flash-Lite.
+
+### Fixed
+- /login, /signin, /signup, /register and /blog redirect to the right pages instead of 404.
+- Readable text selection in light mode.
+- Markets header in dark mode.
+- Unused code and two stale React dependencies in the chart and backtester.
+
+## 1.0.0
+
+First public release.

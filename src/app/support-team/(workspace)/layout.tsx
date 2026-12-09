@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 
 import { Logo } from "@/components/Logo";
 import { AppThemeProvider } from "@/components/app/ThemeContext";
+import { DeploymentRefresh } from "@/components/app/DeploymentRefresh";
 import { initials } from "@/components/support/team/format";
 import { SupportThemeToggle } from "@/components/support/team/SupportThemeToggle";
 import { requireSupportAgent } from "@/lib/support";
@@ -57,6 +58,7 @@ export default async function SupportTeamLayout({
         </header>
         <div className="min-h-0 flex-1">{children}</div>
       </div>
+      <DeploymentRefresh />
     </AppThemeProvider>
   );
 }

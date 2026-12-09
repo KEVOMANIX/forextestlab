@@ -9,6 +9,9 @@
 
 # next.js
 /.next/
+/.next-a/
+/.next-b/
+/.deploy/
 /out/
 /.open-next/
 /.wrangler/

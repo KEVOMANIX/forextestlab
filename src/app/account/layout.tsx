@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { AppFooter } from "@/components/app/AppFooter";
+import { DeploymentRefresh } from "@/components/app/DeploymentRefresh";
 import { AppNav } from "@/components/app/AppNav";
 import { AppThemeProvider } from "@/components/app/ThemeContext";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -33,6 +34,7 @@ export default async function AccountLayout({
           <AppFooter />
         </div>
       </div>
+      <DeploymentRefresh />
     </AppThemeProvider>
   );
 }

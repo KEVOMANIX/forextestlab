@@ -997,3 +997,21 @@ The visual system deliberately separates product identity from trading results:
 - Tick stepping (1m sessions): `SessionState.intrabarMs` = candle `visibleIndex` revealed only that far along its tick path. `advanceIntrabar` reveals more (fills/exits run on `candleBetween` pieces, primary market only); `revealNext` from that state completes the minute (rest of path + other markets); `currentCandle` returns the partial candle, so market orders, equity and closes price at the tick. Every action/checkpoint from mid-minute carries `targetMs`; the action route replays with `advanceReplayTo(ctx, targetIndex, targetMs)`. UI: "Next tick" button (Shift + next-candle key); pausing while tick replay draws a forming minute freezes it there. `visibleCandles` omits a part-revealed candle; the visual bus replays the latest forming position to charts that mount later.
 - Tick replay: at STEP 1m and slow enough speeds, `useBacktester` publishes `formingAt` on the visual bus; `PriceChart` draws the forming minute from its path (`partialCandle`) as a temporary last raw candle.
 - Updates: Windows task "ForexTestLab tick update" (Mondays 04:00, catch-up) runs `dukascopy-market-data/histdata-monthly.ps1` for the last 3 months of all 33 symbols. Lightsail re-lists months hourly.
+
+## Deploys and versions (2026-12-09)
+
+- Deploy on the server with `cd /home/ubuntu/forextestlab && scripts/deploy.sh`.
+  It pulls `aws-lightsail`, runs `npm ci` / `prisma migrate deploy` only when
+  the lockfile or migrations changed, builds into the idle folder (`.next-a` or
+  `.next-b`) while the site keeps serving the other, switches by writing
+  `.deploy/slot.env` (loaded by the systemd drop-in
+  `/etc/systemd/system/forextestlab.service.d/slot.conf`), restarts, and waits
+  for `/api/version` to report the new build. A failed build never touches the
+  live site; a build that does not come up is switched back automatically.
+- `scripts/deploy.sh rollback` returns to the previous build without
+  rebuilding; `scripts/deploy.sh status` shows the live version and
+  `.deploy/releases.log`.
+- Version = package.json `version` + commit (`1.1.0+a1b2c3d`), set in
+  `next.config.mjs` and used as the Next build id. Bump it per CHANGELOG.md and
+  tag `vX.Y.Z`. Open tabs poll `/api/version` and show a refresh banner
+  (`DeploymentRefresh`) once the version changes.

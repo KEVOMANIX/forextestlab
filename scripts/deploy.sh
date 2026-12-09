@@ -74,7 +74,10 @@ case "${1:-deploy}" in
     before="$(git rev-parse HEAD)"
     git pull -q --ff-only origin "$BRANCH"
     after="$(git rev-parse HEAD)"
-    if ! git diff --quiet "$before" "$after" -- package-lock.json; then
+    # Only real dependency changes count: a release bump edits the lockfile's
+    # own version too, and reinstalling for that is wasted work on a live box.
+    deps_of() { git show "$1:package-lock.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const l=JSON.parse(s);const p={...l.packages};if(p[""])p[""]={...p[""],version:0};process.stdout.write(JSON.stringify(p))})' | sha1sum; }
+    if [ "$(deps_of "$before")" != "$(deps_of "$after")" ]; then
       echo "Dependencies changed: npm ci"
       npm ci --no-audit --no-fund >/tmp/npm-ci.log 2>&1
     fi

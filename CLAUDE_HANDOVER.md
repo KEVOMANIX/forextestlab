@@ -1015,3 +1015,6 @@ The visual system deliberately separates product identity from trading results:
   `next.config.mjs` and used as the Next build id. Bump it per CHANGELOG.md and
   tag `vX.Y.Z`. Open tabs poll `/api/version` and show a refresh banner
   (`DeploymentRefresh`) once the version changes.
+- Cloudflare custom rule (2026-12-09, free plan): blocks POSTs whose `Next-Action`
+  header is shorter than 20 characters, the bot probes that logged "Server
+  Reference ID did not match". Real action IDs are 40+ hex characters.

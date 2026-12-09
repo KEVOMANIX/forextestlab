@@ -146,7 +146,7 @@ export function renderBrandEmail({
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="x-apple-disable-message-reformatting">
-  <title>${escapeHtml(title)}</title>
+  <title>${escapeHtml(title || preheader)}</title>
   <style>
     /*
      * On a 390px phone the old fixed padding spent 74px a side once the outer
@@ -186,8 +186,8 @@ export function renderBrandEmail({
           </tr>
           <tr>
             <td class="body" style="padding:42px 40px 36px">
-              <p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:11px;line-height:16px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#079669">${escapeHtml(eyebrow)}</p>
-              <h1 class="title" style="margin:0 0 18px;font-family:Arial,sans-serif;font-size:30px;line-height:38px;font-weight:750;color:#071925">${escapeHtml(title)}</h1>
+              ${eyebrow ? `<p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:11px;line-height:16px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#079669">${escapeHtml(eyebrow)}</p>` : ""}
+              ${title ? `<h1 class="title" style="margin:0 0 18px;font-family:Arial,sans-serif;font-size:30px;line-height:38px;font-weight:750;color:#071925">${escapeHtml(title)}</h1>` : ""}
               <p class="intro" style="margin:0 0 26px;font-family:Arial,sans-serif;font-size:16px;line-height:26px;color:#526574">${escapeHtml(intro)}</p>
               ${contentHtml}
               ${actionHtml}
@@ -530,10 +530,12 @@ export async function sendSupportEmailReply({
       signature,
     ].join("\n"),
     html: renderBrandEmail({
-      preheader: `${signature} replied to ${subject}.`,
-      eyebrow: mailbox ? "Reply" : "Support reply",
+      // A personal email: no banner or headline repeating the subject line,
+      // and the inbox preview shows the start of the message itself.
+      preheader: body.slice(0, 140),
+      eyebrow: "",
       closing: signature,
-      title: emailSubject,
+      title: "",
       intro: `Hi ${name},`,
       contentHtml: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:25px;color:#344a5a">${safeBody}</div>`,
     }),
@@ -565,10 +567,10 @@ export async function sendDirectSupportEmail({
     subject,
     text: [`Hi ${name},`, "", body, "", signature].join("\n"),
     html: renderBrandEmail({
-      preheader: subject,
-      eyebrow: mailbox ? "Message" : "Message from support",
+      preheader: body.slice(0, 140),
+      eyebrow: "",
       closing: signature,
-      title: subject,
+      title: "",
       intro: `Hi ${name},`,
       contentHtml: `<p style="margin:0;font-family:Arial,sans-serif;font-size:15px;line-height:25px;color:#344a5a">${safeBody}</p>`,
     }),

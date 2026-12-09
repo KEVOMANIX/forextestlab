@@ -195,7 +195,7 @@ describe("sendContactEmail", () => {
       }),
     );
     const message = sendMail.mock.calls[0]?.[0];
-    expect(message?.html).toContain("Support reply");
+    expect(message?.html).not.toContain("Support reply");
     expect(message?.html).toContain("Your invoice has been corrected.");
     expect(message?.html).not.toContain("Open support inbox");
     expect(message?.html).not.toContain("Read full reply");

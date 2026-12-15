@@ -14,7 +14,7 @@ async function main() {
   const input = parseCliFlags(process.argv.slice(2));
   if (input.earliest === "true" || input.from || input["bootstrap-from"]) {
     throw new Error(
-      "Bulk/history downloads must use E:\\desktop\\dukascopy-market-data. This Node command is reserved for small incremental R2 refreshes.",
+      "Bulk/history downloads must use the dukascopy-market-data pipeline. This Node command is reserved for small incremental R2 refreshes.",
     );
   }
   const report = await syncMarketDataToR2({

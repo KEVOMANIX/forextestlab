@@ -11,6 +11,7 @@ import { SYMBOL_DEFINITIONS } from "./symbols";
 import type { Candle } from "./types";
 import { validateCandle } from "./validators";
 import { aggregateCandles } from "./aggregation";
+import { datafeedConfig, downloadDatafeedCandles } from "./providers/dukascopy-datafeed";
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -249,8 +250,18 @@ function completedMinute(now: number): number {
   return Math.floor((now - 10 * MINUTE_MS) / MINUTE_MS) * MINUTE_MS;
 }
 
-async function downloadCandles(symbol: string, from: number, to: number): Promise<Candle[]> {
+async function downloadCandles(
+  symbol: string,
+  from: number,
+  to: number,
+  log?: (message: string) => void,
+): Promise<Candle[]> {
   if (to <= from) return [];
+  const datafeed = datafeedConfig();
+  if (datafeed) {
+    const rows = await downloadDatafeedCandles(datafeed, symbol, from, to, log);
+    return rowsToCandles(rows as unknown as Record<string, unknown>[]);
+  }
   const rows = await getHistoricalRates({
     instrument: symbol.toLowerCase() as keyof typeof instrumentMetaData,
     dates: { from: new Date(from), to: new Date(to) },
@@ -326,7 +337,7 @@ export async function syncMarketDataToR2(
         log(`  ${key}: already stored; skipped.`);
         continue;
       }
-      const incoming = await downloadCandles(symbol, rangeFrom, rangeTo);
+      const incoming = await downloadCandles(symbol, rangeFrom, rangeTo, log);
       report.candlesDownloaded += incoming.length;
       if (incoming.length === 0) {
         report.skippedMonths += 1;

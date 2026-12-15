@@ -1,7 +1,7 @@
 param(
   [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")),
   [string]$TerminalPath = "C:\Program Files\FBS MetaTrader 5\terminal64.exe",
-  [string]$SshKey = "E:\Downloads\LightsailDefaultKey-us-west-2.pem",
+  [string]$SshKey = (Join-Path $HOME ".ssh\LightsailDefaultKey-us-west-2.pem"),
   [string]$RemoteHost = "ubuntu@52.34.239.239"
 )
 

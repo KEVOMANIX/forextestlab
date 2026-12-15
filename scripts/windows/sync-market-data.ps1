@@ -1,6 +1,6 @@
 param(
   [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")),
-  [string]$DownloaderRoot = "E:\desktop\dukascopy-market-data",
+  [string]$DownloaderRoot = (Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..\..")) "dukascopy-market-data"),
   [string[]]$Symbols = @()
 )
 

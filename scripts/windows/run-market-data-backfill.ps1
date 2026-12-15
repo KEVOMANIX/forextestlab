@@ -7,9 +7,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$pipelineRoot = "E:\desktop\dukascopy-market-data"
+$pipelineRoot = (Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..\..")) "dukascopy-market-data")
 $python = Join-Path $pipelineRoot ".validation-venv-py310\Scripts\python.exe"
-$appEnvironment = "E:\desktop\forextestlab\.env"
+$appEnvironment = (Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..\..")) ".env")
 $outputLog = Join-Path $pipelineRoot "logs\cross-download.out.log"
 $errorLog = Join-Path $pipelineRoot "logs\cross-download.err.log"
 

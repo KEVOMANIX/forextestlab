@@ -12,6 +12,18 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.2.1 — 2026-12-16
+
+### Fixed
+- Prices update again every day for all 39 markets (they had stopped on 22 Nov when
+  Dukascopy's JSON API stopped returning data). Day files now come from the classic
+  datafeed through the Oracle server.
+- The economic-calendar export no longer needs every MT5 window closed.
+
+### Added
+- The operations monitor flags prices that have not been updated for 36 hours
+  (60 hours over the weekend).
+
 ## 1.2.0 — 2026-12-09
 
 ### Added

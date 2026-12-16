@@ -1018,3 +1018,31 @@ The visual system deliberately separates product identity from trading results:
 - Cloudflare custom rule (2026-12-09, free plan): blocks POSTs whose `Next-Action`
   header is shorter than 20 characters, the bot probes that logged "Server
   Reference ID did not match". Real action IDs are 40+ hex characters.
+
+## Data schedules (2026-12-16)
+
+- Daily prices (all 39 catalogue markets): Lightsail `forextestlab-market-data.timer`,
+  every day 00:40 UTC, `npm run data:sync-r2` with `DUKASCOPY_DATAFEED_SSH` set (see
+  `deploy/forextestlab-market-data.service`). Dukascopy's JSON API (jetta, used by
+  dukascopy-node) now answers 202 with no body, and the classic datafeed returns 429
+  to Lightsail and the office PC. Day files
+  (`datafeed.dukascopy.com/datafeed/<SYM>/<Y>/<M-1>/<D>/BID_candles_min_1.bi5`) are
+  fetched through Oracle: Lightsail key `~/.ssh/datafeed_oracle`; Oracle
+  `authorized_keys` entry `restrict,from="52.34.239.239",command="/usr/local/bin/ftl-dukascopy-day"`,
+  which accepts one validated path and prints the LZMA-decoded records (exit 4 = not
+  published, 3 = HTTP error). The per-IP allowance is a handful of requests a minute;
+  the client pauses 12 s per file and backs off on errors. Point sizes in
+  `src/lib/market-data/providers/dukascopy-datafeed.ts` were verified
+  minute-for-minute against stored candles; zero-volume minutes are skipped.
+  The Windows task "ForexTestLab Market Data" is intentionally NOT installed.
+- Economic calendar: Windows task "ForexTestLab Economic Calendar", daily 22:00
+  Nairobi. If the FBS MT5 terminal is open, the MT5 service
+  `ForexTestLabCalendarService` (compiled into its MQL5\Services by the sync script;
+  started once from Navigator → Services) writes the CSV every 6 h and the task
+  uploads it; otherwise the task runs MT5 headless as before. Other MT5 installs
+  (e.g. FundedNext) may stay open.
+- Tick data (HistData → Oracle): Windows task "ForexTestLab tick update", Saturdays 06:00.
+- Monitor: `r2-market-data` degrades when the newest market file is older than 36 h
+  (60 h on Sunday/Monday UTC); degraded alerts email after 12 h and repeat daily.
+- The project lives at `C:\Users\kelvi\forextestlab`; Windows scripts no longer
+  reference `E:\desktop`.

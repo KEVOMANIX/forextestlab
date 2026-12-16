@@ -1030,8 +1030,11 @@ The visual system deliberately separates product identity from trading results:
   fetched through Oracle: Lightsail key `~/.ssh/datafeed_oracle`; Oracle
   `authorized_keys` entry `restrict,from="52.34.239.239",command="/usr/local/bin/ftl-dukascopy-day"`,
   which accepts one validated path and prints the LZMA-decoded records (exit 4 = not
-  published, 3 = HTTP error). The per-IP allowance is a handful of requests a minute;
-  the client pauses 12 s per file and backs off on errors. Point sizes in
+  published, 3 = HTTP error). The per-IP allowance is only about 10-15 files an
+  hour; faster gets 429s and stalled connections. The client waits 4 min between
+  files (DUKASCOPY_DATAFEED_PAUSE_MS), retries patiently, skips Saturday files for
+  markets closed at weekends, and fetches only days after the last stored candle, so
+  a daily run is ~39 files (~3 h). A 25-day gap for all markets takes ~3-4 days. Point sizes in
   `src/lib/market-data/providers/dukascopy-datafeed.ts` were verified
   minute-for-minute against stored candles; zero-volume minutes are skipped.
   The Windows task "ForexTestLab Market Data" is intentionally NOT installed.

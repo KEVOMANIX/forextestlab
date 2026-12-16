@@ -27,7 +27,8 @@ export interface DatafeedConfig {
   remote: string;
   sshKey: string;
   knownHosts: string;
-  /** Pause between files, to stay under Dukascopy's per-IP allowance. */
+  /** Pause between files. Dukascopy allows roughly 10-15 files an hour per IP;
+   * going faster gets the IP throttled (429s and stalled connections). */
   pauseMs: number;
 }
 
@@ -39,9 +40,12 @@ export function datafeedConfig(): DatafeedConfig | undefined {
     remote,
     sshKey: process.env.DUKASCOPY_DATAFEED_SSH_KEY?.trim() || path.join(home, ".ssh", "datafeed_oracle"),
     knownHosts: process.env.TICK_STORE_KNOWN_HOSTS?.trim() || path.join(home, ".ssh", "ticks_known_hosts"),
-    pauseMs: Number(process.env.DUKASCOPY_DATAFEED_PAUSE_MS || 30_000),
+    pauseMs: Number(process.env.DUKASCOPY_DATAFEED_PAUSE_MS || 240_000),
   };
 }
+
+/** Markets that trade through the weekend. */
+const WEEKEND_MARKETS = new Set(["BTCUSD", "ETHUSD", "LTCUSD", "ADAUSD"]);
 
 /** Catalogue symbols whose datafeed folder has a different name. */
 const DATAFEED_CODES: Record<string, string> = { DXY: "DOLLARIDXUSD" };
@@ -147,7 +151,10 @@ export async function downloadDatafeedCandles(
   const lastCompleteDay = Math.floor(Date.now() / DAY_MS) * DAY_MS; // exclusive
   const end = Math.min(to, lastCompleteDay);
   const candles: DatafeedCandle[] = [];
+  const weekendTrading = WEEKEND_MARKETS.has(symbol.toUpperCase());
   for (let day = Math.floor(from / DAY_MS) * DAY_MS; day < end; day += DAY_MS) {
+    // Saturday files of markets closed at the weekend are flat filler.
+    if (!weekendTrading && new Date(day).getUTCDay() === 6) continue;
     const filePath = dayFilePath(symbol, day);
     let buffer: Buffer | null = null;
     for (let attempt = 1; ; attempt += 1) {
@@ -155,8 +162,9 @@ export async function downloadDatafeedCandles(
         buffer = await fetchDay(config, filePath);
         break;
       } catch (error) {
-        if (attempt >= 10) throw error;
-        const minutes = Math.min(attempt, 5);
+        // Throttling clears with time, so wait it out (up to ~4 hours per file).
+        if (attempt >= 25) throw error;
+        const minutes = Math.min(attempt * 2, 10);
         log(`  ${(error as Error).message}; retrying in ${minutes} min.`);
         await wait(minutes * 60_000);
       }

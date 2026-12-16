@@ -326,7 +326,11 @@ export async function syncMarketDataToR2(
       if (start === undefined && latestKey) {
         const latest = await readObject(context, latestKey);
         const last = latest.at(-1)?.timestamp;
-        start = last === undefined ? end - bootstrapDays * DAY_MS : last - overlapDays * DAY_MS;
+        start = last === undefined
+          ? end - bootstrapDays * DAY_MS
+          // Day files are only read once a UTC day is complete, so the stored
+          // data never needs re-downloading; the request allowance is tiny.
+          : datafeedConfig() ? last + MINUTE_MS : last - overlapDays * DAY_MS;
       }
       start ??= options.bootstrapFrom?.getTime() ?? end - bootstrapDays * DAY_MS;
       if (!Number.isFinite(start)) throw new Error("Invalid sync start date.");

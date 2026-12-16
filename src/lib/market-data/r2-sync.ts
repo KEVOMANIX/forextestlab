@@ -218,6 +218,14 @@ async function latestStoredKey(context: R2Context, symbol: string): Promise<stri
 
 function assertSymbols(symbols: string[]): string[] {
   const unique = [...new Set(symbols.map((symbol) => symbol.trim().toUpperCase()).filter(Boolean))];
+  // The datafeed route also serves catalogue markets dukascopy-node does not
+  // list (e.g. DXY, published as DOLLARIDXUSD).
+  if (datafeedConfig()) {
+    const catalogue = new Set(SYMBOL_DEFINITIONS.map(({ symbol }) => symbol));
+    const unknown = unique.filter((symbol) => !catalogue.has(symbol));
+    if (unknown.length) throw new Error(`${unknown.join(", ")} not in the market catalogue.`);
+    return unique;
+  }
   for (const symbol of unique) {
     if (!DUKASCOPY_MARKET_SYMBOLS.includes(symbol)) {
       throw new Error(`${symbol} is not published by the automated market-data provider.`);

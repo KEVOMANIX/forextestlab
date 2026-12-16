@@ -10,7 +10,10 @@ Group=ubuntu
 WorkingDirectory=/home/ubuntu/forextestlab
 EnvironmentFile=/home/ubuntu/forextestlab/.env
 Environment=NODE_ENV=production
-ExecStart=/usr/bin/flock /home/ubuntu/forextestlab/data/.market-data.lock /usr/bin/npm run data:sync-r2 -- --bootstrap-days=45 --overlap-days=1
+# Dukascopy rate-limits this server's IP, so day files are fetched through a
+# restricted SSH command on the Oracle machine (see CLAUDE_HANDOVER.md).
+Environment=DUKASCOPY_DATAFEED_SSH=ubuntu@152.67.130.215
+ExecStart=/usr/bin/flock /home/ubuntu/forextestlab/data/.market-data.lock /usr/bin/npm run data:sync-r2 -- --symbols=EURUSD,GBPUSD,USDJPY,USDCHF,AUDUSD,NZDUSD,USDCAD,EURGBP,EURAUD,EURCAD,EURCHF,EURJPY,EURNZD,GBPAUD,GBPCAD,GBPCHF,GBPJPY,GBPNZD,AUDCAD,AUDCHF,AUDJPY,AUDNZD,CADCHF,CADJPY,CHFJPY,NZDCAD,NZDCHF,NZDJPY,XAUUSD,XAGUSD,BTCUSD,ETHUSD,LTCUSD,ADAUSD,USA500IDXUSD,USATECHIDXUSD,USA30IDXUSD,DXY,LIGHTCMDUSD --bootstrap-days=45 --overlap-days=1
 TimeoutStartSec=24h
 UMask=0077
 NoNewPrivileges=true

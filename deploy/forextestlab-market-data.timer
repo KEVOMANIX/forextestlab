@@ -2,7 +2,8 @@
 Description=Daily ForexTestLab market-data refresh
 
 [Timer]
-OnCalendar=Mon..Sat *-*-* 00:20:00 UTC
+# Each completed UTC day, shortly after Dukascopy publishes it.
+OnCalendar=*-*-* 00:40:00 UTC
 RandomizedDelaySec=10m
 Persistent=true
 Unit=forextestlab-market-data.service

@@ -43,18 +43,36 @@ export function datafeedConfig(): DatafeedConfig | undefined {
   };
 }
 
+/** Catalogue symbols whose datafeed folder has a different name. */
+const DATAFEED_CODES: Record<string, string> = { DXY: "DOLLARIDXUSD" };
+
+/** Point sizes measured against stored candles; FX pairs follow the JPY rule. */
+const POINT_SCALES: Record<string, number> = {
+  XAUUSD: 1_000,
+  XAGUSD: 1_000,
+  DXY: 1_000,
+  USA500IDXUSD: 1_000,
+  USATECHIDXUSD: 1_000,
+  USA30IDXUSD: 1_000,
+  LIGHTCMDUSD: 1_000,
+  ADAUSD: 1_000,
+  BTCUSD: 10,
+  ETHUSD: 10,
+  LTCUSD: 10,
+};
+
 /** Prices in the datafeed are integers in points of this size. */
 export function pointScale(symbol: string): number {
   const upper = symbol.toUpperCase();
-  if (upper.endsWith("JPY") || upper.startsWith("XAU") || upper.startsWith("XAG")) return 1_000;
-  return 100_000;
+  if (POINT_SCALES[upper]) return POINT_SCALES[upper];
+  return upper.endsWith("JPY") ? 1_000 : 100_000;
 }
 
 export function dayFilePath(symbol: string, day: number): string {
   const date = new Date(day);
   // The datafeed's month folders are zero-based.
   return [
-    symbol.toUpperCase(),
+    DATAFEED_CODES[symbol.toUpperCase()] ?? symbol.toUpperCase(),
     date.getUTCFullYear(),
     String(date.getUTCMonth()).padStart(2, "0"),
     String(date.getUTCDate()).padStart(2, "0"),
@@ -62,19 +80,23 @@ export function dayFilePath(symbol: string, day: number): string {
   ].join("/");
 }
 
-/** Decode a day's records: big-endian int32 seconds, open, close, low, high, float32 volume. */
+/** Decode a day's traded minutes: big-endian int32 seconds, open, close, low, high, float32 volume. */
 export function decodeDayCandles(buffer: Buffer, day: number, scale: number): DatafeedCandle[] {
   const digits = Math.round(Math.log10(scale));
   const price = (offset: number) => Number((buffer.readInt32BE(offset) / scale).toFixed(digits));
   const candles: DatafeedCandle[] = [];
   for (let offset = 0; offset + RECORD_BYTES <= buffer.length; offset += RECORD_BYTES) {
+    const volume = Number(buffer.readFloatBE(offset + 20).toPrecision(6));
+    // Zero-volume minutes are flat filler (weekends, closed sessions); the
+    // stored data has never included them.
+    if (volume <= 0) continue;
     candles.push({
       timestamp: day + buffer.readInt32BE(offset) * 1000,
       open: price(offset + 4),
       close: price(offset + 8),
       low: price(offset + 12),
       high: price(offset + 16),
-      volume: Number(buffer.readFloatBE(offset + 20).toFixed(4)),
+      volume,
     });
   }
   return candles;

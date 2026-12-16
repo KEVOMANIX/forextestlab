@@ -218,12 +218,21 @@ export async function collectOperationsSnapshot(options: { checkWebsite?: boolea
           };
         });
       const unavailable = marketData.filter((symbol) => symbol.status === "failed").length;
+      // The daily sync rewrites a market's current month only when there are new
+      // candles, so FX files are not touched over the weekend.
+      const weekday = new Date().getUTCDay();
+      const allowedAgeHours = weekday === 0 || weekday === 1 ? 60 : 36;
+      const newestUpload = Math.max(0, ...marketData.map((symbol) => (symbol.latestUploadAt ? Date.parse(symbol.latestUploadAt) : 0)));
+      const newestAgeHours = newestUpload ? (Date.now() - newestUpload) / 3_600_000 : Infinity;
+      const stale = newestAgeHours > allowedAgeHours;
       checks.push({
         component: "r2-market-data",
-        status: unavailable ? "degraded" : "healthy",
+        status: unavailable || stale ? "degraded" : "healthy",
         latencyMs: Date.now() - started,
-        message: unavailable ? `${unavailable} provider symbols have no recent monthly object.` : "All provider symbols have recent R2 data.",
-        metadata: { bytes: r2Bytes, objects: r2Objects, symbols: marketData.length, unavailable },
+        message: stale
+          ? `Prices have not been updated for ${Number.isFinite(newestAgeHours) ? `${Math.round(newestAgeHours)} hours` : "a long time"}; check the daily market-data job.`
+          : unavailable ? `${unavailable} provider symbols have no recent monthly object.` : `All provider symbols have recent R2 data (updated ${newestAgeHours.toFixed(1)} hours ago).`,
+        metadata: { bytes: r2Bytes, objects: r2Objects, symbols: marketData.length, unavailable, newestAgeHours: Number.isFinite(newestAgeHours) ? Math.round(newestAgeHours) : null },
       });
       const backupAgeHours = latestBackup?.modified ? (Date.now() - latestBackup.modified.getTime()) / 3_600_000 : Infinity;
       checks.push({

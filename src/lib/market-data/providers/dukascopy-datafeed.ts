@@ -39,7 +39,7 @@ export function datafeedConfig(): DatafeedConfig | undefined {
     remote,
     sshKey: process.env.DUKASCOPY_DATAFEED_SSH_KEY?.trim() || path.join(home, ".ssh", "datafeed_oracle"),
     knownHosts: process.env.TICK_STORE_KNOWN_HOSTS?.trim() || path.join(home, ".ssh", "ticks_known_hosts"),
-    pauseMs: Number(process.env.DUKASCOPY_DATAFEED_PAUSE_MS || 12_000),
+    pauseMs: Number(process.env.DUKASCOPY_DATAFEED_PAUSE_MS || 30_000),
   };
 }
 
@@ -155,9 +155,10 @@ export async function downloadDatafeedCandles(
         buffer = await fetchDay(config, filePath);
         break;
       } catch (error) {
-        if (attempt >= 6) throw error;
-        log(`  ${filePath}: ${(error as Error).message}; retrying in ${attempt} min.`);
-        await wait(attempt * 60_000);
+        if (attempt >= 10) throw error;
+        const minutes = Math.min(attempt, 5);
+        log(`  ${(error as Error).message}; retrying in ${minutes} min.`);
+        await wait(minutes * 60_000);
       }
     }
     if (buffer) {

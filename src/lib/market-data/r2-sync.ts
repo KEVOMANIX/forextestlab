@@ -317,95 +317,103 @@ export async function syncMarketDataToR2(
     existingMonthsSkipped: 0,
   };
 
+  const failed: string[] = [];
   for (const symbol of symbols) {
-    let rollupUpdates: Candle[] = [];
-    const latestKey = await latestStoredKey(context, symbol);
-    let start = options.earliest ? earliestMinuteForSymbol(symbol) : options.from?.getTime();
-    if (start === undefined && latestKey) {
-      const latest = await readObject(context, latestKey);
-      const last = latest.at(-1)?.timestamp;
-      start = last === undefined ? end - bootstrapDays * DAY_MS : last - overlapDays * DAY_MS;
-    }
-    start ??= options.bootstrapFrom?.getTime() ?? end - bootstrapDays * DAY_MS;
-    if (!Number.isFinite(start)) throw new Error("Invalid sync start date.");
-    start = Math.floor(start / MINUTE_MS) * MINUTE_MS;
-    if (start >= end) {
-      log(`${symbol}: already current.`);
-      continue;
-    }
-
-    log(`${symbol}: ${new Date(start).toISOString()} -> ${new Date(end).toISOString()}`);
-    for (let cursor = monthStart(start); cursor < end; cursor = nextMonth(cursor)) {
-      const rangeFrom = Math.max(start, cursor);
-      const rangeTo = Math.min(end, nextMonth(cursor));
-      const key = monthKey(context.prefix, symbol, cursor);
-      const existing = await readObject(context, key);
-      if (options.skipExistingMonths && existing.length > 0) {
-        report.existingMonthsSkipped += 1;
-        log(`  ${key}: already stored; skipped.`);
+    try {
+      let rollupUpdates: Candle[] = [];
+      const latestKey = await latestStoredKey(context, symbol);
+      let start = options.earliest ? earliestMinuteForSymbol(symbol) : options.from?.getTime();
+      if (start === undefined && latestKey) {
+        const latest = await readObject(context, latestKey);
+        const last = latest.at(-1)?.timestamp;
+        start = last === undefined ? end - bootstrapDays * DAY_MS : last - overlapDays * DAY_MS;
+      }
+      start ??= options.bootstrapFrom?.getTime() ?? end - bootstrapDays * DAY_MS;
+      if (!Number.isFinite(start)) throw new Error("Invalid sync start date.");
+      start = Math.floor(start / MINUTE_MS) * MINUTE_MS;
+      if (start >= end) {
+        log(`${symbol}: already current.`);
         continue;
       }
-      const incoming = await downloadCandles(symbol, rangeFrom, rangeTo, log);
-      report.candlesDownloaded += incoming.length;
-      if (incoming.length === 0) {
-        report.skippedMonths += 1;
-        log(`  ${key}: no new candles; skipped.`);
-        continue;
-      }
-      const merged = mergeCandles(existing, incoming);
-      rollupUpdates = mergeCandles(
-        rollupUpdates,
-        aggregateCandles(merged, "1m", "1d", "utc"),
-      );
-      const parquet = await encodeParquet(merged);
-      const verified = await decodeParquet(parquet);
-      if (
-        verified.length !== merged.length ||
-        verified[0]?.timestamp !== merged[0]?.timestamp ||
-        verified.at(-1)?.timestamp !== merged.at(-1)?.timestamp
-      ) {
-        throw new Error(`Parquet verification failed for ${key}.`);
-      }
 
-      if (!options.dryRun) {
-        await context.client.send(
-          new PutObjectCommand({
-            Bucket: context.bucket,
-            Key: key,
-            Body: Buffer.from(parquet),
-            ContentType: "application/vnd.apache.parquet",
-            Metadata: {
-              source: "dukascopy",
-              timeframe: "1m",
-              rows: String(merged.length),
-              updated: new Date().toISOString(),
-            },
-          }),
+      log(`${symbol}: ${new Date(start).toISOString()} -> ${new Date(end).toISOString()}`);
+      for (let cursor = monthStart(start); cursor < end; cursor = nextMonth(cursor)) {
+        const rangeFrom = Math.max(start, cursor);
+        const rangeTo = Math.min(end, nextMonth(cursor));
+        const key = monthKey(context.prefix, symbol, cursor);
+        const existing = await readObject(context, key);
+        if (options.skipExistingMonths && existing.length > 0) {
+          report.existingMonthsSkipped += 1;
+          log(`  ${key}: already stored; skipped.`);
+          continue;
+        }
+        const incoming = await downloadCandles(symbol, rangeFrom, rangeTo, log);
+        report.candlesDownloaded += incoming.length;
+        if (incoming.length === 0) {
+          report.skippedMonths += 1;
+          log(`  ${key}: no new candles; skipped.`);
+          continue;
+        }
+        const merged = mergeCandles(existing, incoming);
+        rollupUpdates = mergeCandles(
+          rollupUpdates,
+          aggregateCandles(merged, "1m", "1d", "utc"),
         );
+        const parquet = await encodeParquet(merged);
+        const verified = await decodeParquet(parquet);
+        if (
+          verified.length !== merged.length ||
+          verified[0]?.timestamp !== merged[0]?.timestamp ||
+          verified.at(-1)?.timestamp !== merged.at(-1)?.timestamp
+        ) {
+          throw new Error(`Parquet verification failed for ${key}.`);
+        }
+
+        if (!options.dryRun) {
+          await context.client.send(
+            new PutObjectCommand({
+              Bucket: context.bucket,
+              Key: key,
+              Body: Buffer.from(parquet),
+              ContentType: "application/vnd.apache.parquet",
+              Metadata: {
+                source: "dukascopy",
+                timeframe: "1m",
+                rows: String(merged.length),
+                updated: new Date().toISOString(),
+              },
+            }),
+          );
+        }
+        report.objectsPrepared += 1;
+        report.bytesPrepared += parquet.byteLength;
+        log(`  ${key}: ${merged.length.toLocaleString()} candles, ${(parquet.byteLength / 1024).toFixed(1)} KiB${options.dryRun ? " (dry run)" : ""}.`);
       }
-      report.objectsPrepared += 1;
-      report.bytesPrepared += parquet.byteLength;
-      log(`  ${key}: ${merged.length.toLocaleString()} candles, ${(parquet.byteLength / 1024).toFixed(1)} KiB${options.dryRun ? " (dry run)" : ""}.`);
-    }
-    if (rollupUpdates.length > 0 && !options.dryRun) {
-      const rollupKey = `${context.prefix}_rollups/1d/${symbol}.parquet`;
-      const currentRollup = await readObject(context, rollupKey);
-      const daily = mergeCandles(currentRollup, rollupUpdates);
-      const parquet = await encodeParquet(daily, "1d");
-      await context.client.send(new PutObjectCommand({
-        Bucket: context.bucket,
-        Key: rollupKey,
-        Body: Buffer.from(parquet),
-        ContentType: "application/vnd.apache.parquet",
-        Metadata: {
-          source: "dukascopy",
-          timeframe: "1d",
-          rows: String(daily.length),
-          updated: new Date().toISOString(),
-        },
-      }));
-      log(`  ${rollupKey}: ${daily.length.toLocaleString()} daily rollup candles.`);
+      if (rollupUpdates.length > 0 && !options.dryRun) {
+        const rollupKey = `${context.prefix}_rollups/1d/${symbol}.parquet`;
+        const currentRollup = await readObject(context, rollupKey);
+        const daily = mergeCandles(currentRollup, rollupUpdates);
+        const parquet = await encodeParquet(daily, "1d");
+        await context.client.send(new PutObjectCommand({
+          Bucket: context.bucket,
+          Key: rollupKey,
+          Body: Buffer.from(parquet),
+          ContentType: "application/vnd.apache.parquet",
+          Metadata: {
+            source: "dukascopy",
+            timeframe: "1d",
+            rows: String(daily.length),
+            updated: new Date().toISOString(),
+          },
+        }));
+        log(`  ${rollupKey}: ${daily.length.toLocaleString()} daily rollup candles.`);
+      }
+    } catch (error) {
+      // One market's outage must not hold back the others.
+      failed.push(symbol);
+      log(`${symbol}: FAILED ${error instanceof Error ? error.message : String(error)}`);
     }
   }
+  if (failed.length) throw new Error(`Market-data sync failed for ${failed.join(", ")}.`);
   return report;
 }

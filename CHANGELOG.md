@@ -12,6 +12,14 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.2.4 — 2026-12-21
+
+### Fixed
+- Phones and small tablets: the workspace menu button now opens a full menu (it did nothing).
+- Dashboard challenge card lays its three figures out in a row on phones, with a
+  full-width button.
+- The chat button shrinks to an icon on phones so it covers less of the page.
+
 ## 1.2.3 — 2026-12-21
 
 ### Fixed

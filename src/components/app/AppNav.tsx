@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { BarChart3, BookOpenText, Braces, ChevronLeft, ChevronRight, CircleHelp, CircleUserRound, CreditCard, Crown, LayoutDashboard, LifeBuoy, Loader2, LogIn, LogOut, Menu, Moon, Plus, ShieldCheck, Sparkles, Sun, Trophy, WalletCards } from "lucide-react";
+import { BarChart3, BookOpenText, Braces, ChevronLeft, ChevronRight, CircleHelp, CircleUserRound, CreditCard, Crown, LayoutDashboard, LifeBuoy, Loader2, LogIn, LogOut, Menu, Moon, Plus, X, ShieldCheck, Sparkles, Sun, Trophy, WalletCards } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -83,6 +83,17 @@ export function AppNav({ signedIn, displayName, admin = false, freePlan = null, 
     return item;
   };
   const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  // The phone menu closes on navigation and Escape, and stops the page scrolling behind it.
+  useEffect(() => setMobileOpen(false), [pathname]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setMobileOpen(false); };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = overflow; window.removeEventListener("keydown", onKey); };
+  }, [mobileOpen]);
   const search = useSearchParams();
   const fullScreen = isFullScreenPath(pathname, search);
   // Full-screen pages start with the menu as icons whatever the saved choice;
@@ -162,7 +173,34 @@ export function AppNav({ signedIn, displayName, admin = false, freePlan = null, 
     </aside>
 
     {!fullScreen && <header className="sticky top-0 z-40 hidden h-16 items-center justify-between border-b app-border bg-[var(--app-bg)]/90 px-7 backdrop-blur lg:flex"><div className="flex min-w-0 items-center gap-3 text-sm"><span className="app-muted">Workspace</span><span className="app-muted">/</span><span className="truncate font-semibold">{pathname.startsWith("/account") ? "Account" : pathname.startsWith("/app/backtest") ? "Backtester" : pathname.startsWith("/app/analytics") ? "Analytics" : pathname.startsWith("/app/history") ? "Sessions" : pathname.startsWith("/app/strategies") ? "Strategy Lab" : pathname.startsWith("/app/challenges") ? "Challenges" : pathname.startsWith("/app/ai") ? "AI Analyst" : pathname.startsWith("/app/support") ? "Support" : "Dashboard"}</span></div><button type="button" onClick={toggle} className="grid h-9 w-9 place-items-center rounded-lg border app-border app-muted transition-colors hover:text-brand-300" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>{theme === "dark" ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}</button></header>}
-    <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b app-border bg-[var(--app-bg)]/90 px-4 backdrop-blur lg:hidden"><Link href="/app"><Logo className="h-7" /></Link><div className="flex items-center gap-2"><button type="button" onClick={toggle} className="grid h-9 w-9 place-items-center rounded-lg border app-border" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>{theme === "dark" ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}</button><Menu size={18} className="app-muted" aria-hidden /></div></header>
+    <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b app-border bg-[var(--app-bg)]/90 px-4 backdrop-blur lg:hidden"><Link href="/app"><Logo className="h-7" /></Link><div className="flex items-center gap-2"><button type="button" onClick={toggle} className="grid h-9 w-9 place-items-center rounded-lg border app-border" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>{theme === "dark" ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}</button><button type="button" onClick={() => setMobileOpen(true)} aria-label="Open menu" aria-expanded={mobileOpen} aria-controls="mobile-app-menu" className="grid h-9 w-9 place-items-center rounded-lg app-muted transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"><Menu size={18} aria-hidden /></button></div></header>
+    {mobileOpen && <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+      <button type="button" aria-label="Close menu" tabIndex={-1} onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" />
+      <div id="mobile-app-menu" className="app-nav-sidebar absolute inset-y-0 left-0 flex w-[min(18rem,86vw)] flex-col border-r app-border bg-[var(--app-sidebar)] shadow-2xl">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b app-border px-4"><Link href="/app" onClick={() => setMobileOpen(false)}><Logo className="h-7" /></Link><button type="button" autoFocus onClick={() => setMobileOpen(false)} aria-label="Close menu" className="grid h-9 w-9 place-items-center rounded-lg app-muted transition-colors hover:bg-[var(--app-hover)] hover:text-[var(--app-text)]"><X size={18} aria-hidden /></button></div>
+        <nav aria-label="Workspace navigation" className="flex-1 overflow-y-auto overscroll-contain px-2 py-3" onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setMobileOpen(false); }}>
+          <DesktopLink item={DASHBOARD} pathname={pathname} />
+          <NavGroup label="Replay" items={REPLAY} pathname={pathname} />
+          <NavGroup label="Tools" items={TOOLS} pathname={pathname} markPro={menuItem} />
+          <NavGroup label="Account" items={ACCOUNT} pathname={pathname} />
+          <NavGroup label="Chat with us" items={HELP} pathname={pathname} />
+          {admin && <NavGroup label="Administration" items={[ADMIN]} pathname={pathname} />}
+        </nav>
+        <div className="shrink-0 border-t app-border pb-[env(safe-area-inset-bottom)]">
+          {freePlan && <FreePlanLine plan={freePlan} />}
+          <div className={`flex items-center gap-1 px-2 pb-3 ${freePlan ? "pt-1" : "pt-3"}`}>
+            <Link href={signedIn ? "/account" : "/sign-in"} onClick={() => setMobileOpen(false)} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-[var(--app-hover)]">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--app-accent-wash)] text-[11px] font-bold text-brand-300 ring-1 ring-brand-400/25">{signedIn ? initials(displayName) : <LogIn size={15} aria-hidden />}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2"><span className="truncate text-xs font-semibold text-[var(--app-text)]">{signedIn ? displayName ?? "ForexTestLab trader" : "Sign in"}</span>{signedIn && !free && <ProBadge />}</span>
+                <span className="block truncate text-[10px] app-muted">{signedIn ? "Account settings" : "Access your workspace"}</span>
+              </span>
+            </Link>
+            {signedIn && <button type="button" onClick={signOut} disabled={signingOut} aria-label="Sign out" title="Sign out" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg app-muted transition-colors hover:bg-loss/[0.08] hover:text-loss disabled:cursor-wait disabled:opacity-50">{signingOut ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <LogOut size={15} aria-hidden />}</button>}
+          </div>
+        </div>
+      </div>
+    </div>}
   </>;
 }
 

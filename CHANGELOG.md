@@ -12,6 +12,12 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.2.5 — 2026-12-21
+
+### Changed
+- The page loader draws real market candles (AUD/USD, 15-minute) that print left to
+  right like a replay, instead of six pulsing bars.
+
 ## 1.2.4 — 2026-12-21
 
 ### Fixed

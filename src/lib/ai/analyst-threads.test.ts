@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupThreads, parseThreads, threadTitle, type AnalystThread } from "./analyst-threads";
+import { groupThreads, monthLabel, parseThreads, threadTitle, type AnalystThread } from "./analyst-threads";
 
 const NOW = new Date(2026, 9, 27, 15).getTime();
 const DAY = 86_400_000;
@@ -22,10 +22,12 @@ describe("AI Analyst saved chats", () => {
     expect(parseThreads(null)).toEqual([]);
   });
 
-  it("groups chats into pinned, today, this week and earlier, filtered by search", () => {
-    const threads = [thread("a", NOW - 1000), thread("b", NOW - 3 * DAY), thread("c", NOW - 30 * DAY), thread("d", NOW - 40 * DAY, { pinned: true, title: "Gold review" })];
+  it("groups chats into pinned, today, this week and then by month, filtered by search", () => {
+    const threads = [thread("a", NOW - 1000), thread("b", NOW - 3 * DAY), thread("c", NOW - 30 * DAY), thread("e", NOW - 32 * DAY), thread("f", NOW - 290 * DAY), thread("d", NOW - 40 * DAY, { pinned: true, title: "Gold review" })];
     const groups = groupThreads(threads, "", NOW);
-    expect([groups.pinned, groups.today, groups.week, groups.earlier].map((group) => group.map((item) => item.id))).toEqual([["d"], ["a"], ["b"], ["c"]]);
+    expect([groups.pinned, groups.today, groups.week].map((group) => group.map((item) => item.id))).toEqual([["d"], ["a"], ["b"]]);
+    expect(groups.months.map((month) => [month.label, month.threads.map((item) => item.id)])).toEqual([["September", ["c", "e"]], ["January", ["f"]]]);
+    expect(monthLabel(new Date(2025, 11, 3).getTime(), NOW)).toBe("December 2025");
     expect(groupThreads(threads, "gold", NOW).pinned.map((item) => item.id)).toEqual(["d"]);
     expect(groupThreads(threads, "gold", NOW).today).toEqual([]);
   });

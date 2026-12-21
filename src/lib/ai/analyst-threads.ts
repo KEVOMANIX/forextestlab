@@ -72,19 +72,32 @@ export interface ThreadGroups<T extends ChatSummary> {
   pinned: T[];
   today: T[];
   week: T[];
-  earlier: T[];
+  /** Older chats, one group per calendar month, newest first. */
+  months: { label: string; threads: T[] }[];
+}
+
+/** "November", or "November 2025" when it is not the current year. */
+export function monthLabel(time: number, now: number): string {
+  const date = new Date(time);
+  const sameYear = date.getFullYear() === new Date(now).getFullYear();
+  return date.toLocaleDateString("en-US", sameYear ? { month: "long" } : { month: "long", year: "numeric" });
 }
 
 export function groupThreads<T extends ChatSummary>(threads: T[], query: string, now: number): ThreadGroups<T> {
   const needle = query.trim().toLowerCase();
   const startOfToday = new Date(now).setHours(0, 0, 0, 0);
-  const groups: ThreadGroups<T> = { pinned: [], today: [], week: [], earlier: [] };
+  const groups: ThreadGroups<T> = { pinned: [], today: [], week: [], months: [] };
   for (const thread of [...threads].sort((a, b) => b.updatedAt - a.updatedAt)) {
-    if (needle && !thread.title.toLowerCase().includes(needle)) continue;
+    if (needle && !displayTitle(thread.title).toLowerCase().includes(needle)) continue;
     if (thread.pinned) groups.pinned.push(thread);
     else if (thread.updatedAt >= startOfToday) groups.today.push(thread);
     else if (thread.updatedAt >= startOfToday - 6 * DAY) groups.week.push(thread);
-    else groups.earlier.push(thread);
+    else {
+      const label = monthLabel(thread.updatedAt, now);
+      const last = groups.months.at(-1);
+      if (last?.label === label) last.threads.push(thread);
+      else groups.months.push({ label, threads: [thread] });
+    }
   }
   return groups;
 }

@@ -12,6 +12,12 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.3.2 — 2026-12-21
+
+- AI Analyst chat list is compact: one line per chat with the date on the
+  right, older chats grouped by month, a thin scrollbar and a one-line
+  Trading plan bar.
+
 ## 1.3.1 — 2026-12-21
 
 ### Fixed

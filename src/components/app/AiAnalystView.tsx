@@ -107,19 +107,17 @@ function SessionCard({ card, onReview, locked }: { card: AnalystSessionCard; onR
 function ThreadRow({ thread, active, session, time, onOpen, onPin, onDelete }: { thread: ChatSummary; active: boolean; session: string; time: string; onOpen: () => void; onPin: () => void; onDelete: () => void }) {
   const review = isReviewTitle(thread.title);
   const Icon = review ? BarChart3 : MessageSquare;
+  const title = displayTitle(thread.title);
   return (
-    <div className={`group relative rounded-lg border px-3 py-2.5 transition-colors ${active ? "border-[var(--app-border)] bg-[var(--app-panel-2)]" : "border-transparent hover:bg-[var(--app-hover)]"}`}>
-      <button type="button" onClick={onOpen} aria-current={active ? "true" : undefined} className="block w-full min-w-0 text-left after:absolute after:inset-0 after:rounded-lg">
-        <span className="line-clamp-2 pr-2 text-[13px] font-semibold leading-[1.45]" title={displayTitle(thread.title)}>{displayTitle(thread.title)}</span>
-        <span className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[10.5px] app-muted">
-          <Icon size={12} className="shrink-0 opacity-75" aria-hidden />
-          {!review && <span className="min-w-0 truncate">{session}</span>}
-          <span className={`${review ? "" : "ml-auto"} shrink-0`}>{time}</span>
-        </span>
+    <div className={`group relative flex items-center rounded-lg transition-colors ${active ? "bg-brand-400/10" : "hover:bg-[var(--app-hover)]"}`}>
+      <button type="button" onClick={onOpen} aria-current={active ? "true" : undefined} title={review || !thread.sessionId ? title : `${title} · ${session}`} className="flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-left after:absolute after:inset-0 after:rounded-lg">
+        <Icon size={13} className={`shrink-0 ${active ? "text-brand-400" : "app-muted opacity-75"}`} aria-hidden />
+        <span className={`min-w-0 flex-1 truncate text-[13px] ${active ? "font-semibold" : "font-medium"}`}>{title}</span>
+        <span className="shrink-0 text-[11px] app-muted transition-opacity group-focus-within:opacity-0 group-hover:opacity-0">{time}</span>
       </button>
-      <span className="absolute bottom-1.5 right-1.5 z-10 flex gap-0.5 rounded-md bg-[var(--app-sidebar)] opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-        <button type="button" onClick={onPin} aria-label={thread.pinned ? "Unpin chat" : "Pin chat"} title={thread.pinned ? "Unpin" : "Pin"} className="grid h-6 w-6 place-items-center rounded-md app-muted hover:text-brand-300">{thread.pinned ? <PinOff size={13} aria-hidden /> : <Pin size={13} aria-hidden />}</button>
-        <button type="button" onClick={onDelete} aria-label="Delete chat" title="Delete" className="grid h-6 w-6 place-items-center rounded-md app-muted hover:text-loss"><Trash2 size={13} aria-hidden /></button>
+      <span className="absolute right-1 top-1/2 z-10 flex -translate-y-1/2 gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+        <button type="button" onClick={onPin} aria-label={thread.pinned ? "Unpin chat" : "Pin chat"} title={thread.pinned ? "Unpin" : "Pin"} className="grid h-6 w-6 place-items-center rounded-md app-muted hover:bg-[var(--app-panel)] hover:text-brand-300">{thread.pinned ? <PinOff size={13} aria-hidden /> : <Pin size={13} aria-hidden />}</button>
+        <button type="button" onClick={onDelete} aria-label="Delete chat" title="Delete" className="grid h-6 w-6 place-items-center rounded-md app-muted hover:bg-[var(--app-panel)] hover:text-loss"><Trash2 size={13} aria-hidden /></button>
       </span>
     </div>
   );
@@ -368,7 +366,7 @@ export function AiAnalystView({
 
   const groups = useMemo(() => groupThreads(chats, query, now), [chats, query, now]);
   const conversation = Boolean(activeId) && (messages.length > 0 || opening);
-  const nothingFound = query.trim() !== "" && !groups.pinned.length && !groups.today.length && !groups.week.length && !groups.earlier.length;
+  const nothingFound = query.trim() !== "" && !groups.pinned.length && !groups.today.length && !groups.week.length && !groups.months.length;
   const shownError = pageError ?? error;
 
   const chatList = (mobile: boolean) => (
@@ -384,21 +382,21 @@ export function AiAnalystView({
         <input ref={mobile ? undefined : searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search chats" aria-label="Search chats" className="min-w-0 flex-1 bg-transparent text-[var(--app-text)] outline-none placeholder:text-[var(--app-muted)] focus-visible:ring-0 focus-visible:ring-offset-0" />
         <kbd className="font-sans text-[10px] app-muted">Ctrl K</kbd>
       </label>
-      <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-0.5">
-        {([["Pinned", groups.pinned], ["Today", groups.today], ["Previous 7 days", groups.week], ["Earlier", groups.earlier]] as const).map(([label, list]) => list.length > 0 && (
-          <section key={label} className="mt-4 border-t app-border pt-3 first:mt-1 first:border-t-0 first:pt-0" aria-label={`${label} chats`}>
-            <h2 className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] app-muted">{label}</h2>
-            <div className="space-y-1">{list.map((thread) => <ThreadRow key={thread.id} thread={thread} active={thread.id === activeId} session={sessionName(thread.sessionId)} time={ago(thread.updatedAt, now)} onOpen={() => void openThread(thread)} onPin={() => togglePin(thread)} onDelete={() => deleteThread(thread)} />)}</div>
+      <div className="thin-scroll mt-2 min-h-0 flex-1 overflow-y-auto pr-0.5">
+        {([["Pinned", groups.pinned], ["Today", groups.today], ["Previous 7 days", groups.week], ...groups.months.map((month) => [month.label, month.threads] as const)] as const).map(([label, list]) => list.length > 0 && (
+          <section key={label} className="mt-3 first:mt-1" aria-label={`${label} chats`}>
+            <h2 className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] app-muted">{label}</h2>
+            <div className="space-y-px">{list.map((thread) => <ThreadRow key={thread.id} thread={thread} active={thread.id === activeId} session={sessionName(thread.sessionId)} time={ago(thread.updatedAt, now)} onOpen={() => void openThread(thread)} onPin={() => togglePin(thread)} onDelete={() => deleteThread(thread)} />)}</div>
           </section>
         ))}
         {!chats.length && <p className="mt-4 px-2.5 text-xs leading-5 app-muted">Your chats appear here, saved to your account.</p>}
         {nothingFound && <p className="mt-4 px-2.5 text-xs app-muted">No chats match “{query}”.</p>}
       </div>
       {!locked && (
-        <button type="button" onClick={() => setPlanOpen(true)} className={`mt-3 rounded-xl border p-3 text-left transition-colors ${plan ? "app-border bg-[var(--app-panel)] hover:border-sky-400/50" : "border-dashed border-sky-400/45 bg-sky-400/[0.06] hover:bg-sky-400/10"}`}>
-          <span className="flex items-center gap-2 text-[13px] font-semibold"><ClipboardList size={15} className="text-sky-300" aria-hidden />Trading plan{plan && <span className="ml-auto rounded-full bg-brand-400/15 px-1.5 text-[10px] font-semibold text-brand-300">On</span>}</span>
-          <span className="mt-1 block text-[11.5px] leading-4 app-muted">{plan ? "The AI checks your trades against your rules." : "Write your rules once. The AI checks your trades against them."}</span>
-          <span className="mt-1.5 block text-xs font-semibold text-sky-300">{plan ? "Edit rules →" : "Add your rules →"}</span>
+        <button type="button" onClick={() => setPlanOpen(true)} title={plan ? "The AI checks your trades against your rules." : "Write your rules once. The AI checks your trades against them."} className={`mt-2 flex h-10 items-center gap-2 rounded-lg border px-3 text-left text-[13px] font-semibold transition-colors ${plan ? "app-border bg-[var(--app-panel)] hover:border-sky-400/50" : "border-dashed border-sky-400/45 bg-sky-400/[0.06] hover:bg-sky-400/10"}`}>
+          <ClipboardList size={15} className="shrink-0 text-sky-300" aria-hidden />Trading plan
+          {plan && <span className="rounded-full bg-brand-400/15 px-1.5 text-[10px] font-semibold text-brand-300">On</span>}
+          <span className="ml-auto text-xs text-sky-300">{plan ? "Edit" : "Add rules"}</span>
         </button>
       )}
     </>

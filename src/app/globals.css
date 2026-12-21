@@ -1120,3 +1120,12 @@
   .chat-user { background: var(--chat-user-bg); color: var(--chat-user-text); }
   .chat-ai { background: var(--chat-ai-bg); border: 1px solid var(--chat-ai-border); }
 }
+
+/* A slim, quiet scrollbar for side lists such as the AI Analyst chats. */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--app-muted) 35%, transparent) transparent;
+}
+.thin-scroll::-webkit-scrollbar { width: 6px; }
+.thin-scroll::-webkit-scrollbar-button { display: none; }
+.thin-scroll::-webkit-scrollbar-thumb { border-radius: 3px; background: color-mix(in srgb, var(--app-muted) 35%, transparent); }

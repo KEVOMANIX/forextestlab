@@ -12,6 +12,13 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.2.6 — 2026-12-21
+
+### Fixed
+- Page loader: eight full-size real candles, centred and visible straight away with
+  the original pulse (the replay version only showed a few tiny candles before the
+  page loaded).
+
 ## 1.2.5 — 2026-12-21
 
 ### Changed

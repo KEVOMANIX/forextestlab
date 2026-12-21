@@ -6,24 +6,24 @@ import { useEffect, useState } from "react";
 import logoMark from "../../public/logo-mark.png";
 
 /**
- * Real market data: eight AUD/USD 15-minute bid candles, 22 Sep 2017
- * 09:15–11:00 UTC (open, high, low, close), built from the HistData ticks:
- * a three-candle dip, a four-candle rally and a pullback.
+ * Real market data: eight AUD/USD 30-minute bid candles, 15 Sep 2017
+ * 01:30–05:30 UTC (open, high, low, close), built from the HistData ticks.
+ * A choppy Asian session, so every candle has a full body.
  */
 const CANDLES: ReadonlyArray<readonly [number, number, number, number]> = [
-  [0.79537, 0.79546, 0.79494, 0.79506],
-  [0.79506, 0.79506, 0.79436, 0.79439],
-  [0.79438, 0.79444, 0.79386, 0.79404],
-  [0.79403, 0.79481, 0.79393, 0.79477],
-  [0.79478, 0.79612, 0.79469, 0.79602],
-  [0.79599, 0.79694, 0.79594, 0.79655],
-  [0.79653, 0.79728, 0.79650, 0.79725],
-  [0.79726, 0.79757, 0.79652, 0.79667],
+  [0.79942, 0.79945, 0.79884, 0.79885],
+  [0.79887, 0.79965, 0.79881, 0.79965],
+  [0.79965, 0.79982, 0.79930, 0.79936],
+  [0.79935, 0.79985, 0.79932, 0.79985],
+  [0.79984, 0.79984, 0.79912, 0.79923],
+  [0.79923, 0.79960, 0.79913, 0.79944],
+  [0.79944, 0.79965, 0.79863, 0.79888],
+  [0.79889, 0.79936, 0.79876, 0.79936],
 ];
 const SLOT = 14;
-const BODY = 6;
+const BODY = 7;
 const CHART_W = SLOT * CANDLES.length;
-const CHART_H = 48;
+const CHART_H = 52;
 const LOW = Math.min(...CANDLES.map((candle) => candle[2]));
 const HIGH = Math.max(...CANDLES.map((candle) => candle[1]));
 const y = (price: number) => 1 + ((HIGH - price) / (HIGH - LOW)) * (CHART_H - 2);

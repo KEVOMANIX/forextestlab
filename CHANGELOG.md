@@ -12,6 +12,12 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.2.7 — 2026-12-21
+
+### Fixed
+- Page loader uses candles from a choppy session (AUD/USD, 30-minute) so every candle
+  has a full-size body, like the original loader.
+
 ## 1.2.6 — 2026-12-21
 
 ### Fixed

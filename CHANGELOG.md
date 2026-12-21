@@ -12,6 +12,11 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.2.8 — 2026-12-21
+
+### Changed
+- Page loader shows a real bull flag (USD/CAD, 15-minute).
+
 ## 1.2.7 — 2026-12-21
 
 ### Fixed

@@ -6,19 +6,19 @@ import { useEffect, useState } from "react";
 import logoMark from "../../public/logo-mark.png";
 
 /**
- * Real market data: eight AUD/USD 30-minute bid candles, 15 Sep 2017
- * 01:30–05:30 UTC (open, high, low, close), built from the HistData ticks.
- * A choppy Asian session, so every candle has a full body.
+ * Real market data: eight USD/CAD 15-minute bid candles from 27 Dec 2017,
+ * starting 21:00 UTC (open, high, low, close), built from the HistData ticks.
+ * A bull flag: a rally, a short pullback, then a push to new highs.
  */
 const CANDLES: ReadonlyArray<readonly [number, number, number, number]> = [
-  [0.79942, 0.79945, 0.79884, 0.79885],
-  [0.79887, 0.79965, 0.79881, 0.79965],
-  [0.79965, 0.79982, 0.79930, 0.79936],
-  [0.79935, 0.79985, 0.79932, 0.79985],
-  [0.79984, 0.79984, 0.79912, 0.79923],
-  [0.79923, 0.79960, 0.79913, 0.79944],
-  [0.79944, 0.79965, 0.79863, 0.79888],
-  [0.79889, 0.79936, 0.79876, 0.79936],
+  [1.26412, 1.26443, 1.26410, 1.26437],
+  [1.26435, 1.26492, 1.26425, 1.26481],
+  [1.26480, 1.26567, 1.26456, 1.26563],
+  [1.26565, 1.26567, 1.26498, 1.26522],
+  [1.26527, 1.26544, 1.26455, 1.26471],
+  [1.26467, 1.26509, 1.26466, 1.26507],
+  [1.26507, 1.26546, 1.26506, 1.26546],
+  [1.26544, 1.26583, 1.26531, 1.26583],
 ];
 const SLOT = 14;
 const BODY = 7;

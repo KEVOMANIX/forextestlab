@@ -12,6 +12,12 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.2.3 — 2026-12-21
+
+### Fixed
+- Emails greet people by first name, or "Hi there" when only an email address is
+  known, instead of "Hi name@example.com".
+
 ## 1.2.2 — 2026-12-21
 
 ### Fixed

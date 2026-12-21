@@ -92,6 +92,15 @@ function smtpTransport(config: SmtpConfig): Transporter {
   });
 }
 
+/**
+ * The name used after "Hi": the first word of a real name, or "there" when we only
+ * have an email address (the inbox stores the address as the name for unknown senders).
+ */
+function greetingName(name: string | null | undefined): string {
+  const first = name?.trim().split(/\s+/)[0] ?? "";
+  return first && !first.includes("@") ? first : "there";
+}
+
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
@@ -373,7 +382,7 @@ export async function sendContactReceipt(
     replyTo: config.to,
     subject: "We received your ForexTestLab support request",
     text: [
-      `Hi ${submission.name},`,
+      `Hi ${greetingName(submission.name)},`,
       "",
       "We received your support request and our team is reviewing it.",
       `Subject: ${submission.subject}`,
@@ -436,7 +445,7 @@ export async function sendSupportMessageNotification({
         lead: `ForexTestLab Support has sent you a message about “${subject}”:`,
         preheader: `ForexTestLab Support has sent you a message about ${subject}.`,
         eyebrow: "New support message",
-        title: `Hi ${name}, a message from support`,
+        title: `Hi ${greetingName(name)}, a message from support`,
         intro: `Our support team has started a conversation with you about “${subject}”. You can answer right here.`,
         action: "Open the conversation",
       }
@@ -445,7 +454,7 @@ export async function sendSupportMessageNotification({
         lead: `ForexTestLab Support replied to “${subject}”:`,
         preheader: `ForexTestLab Support replied to ${subject}.`,
         eyebrow: "New support reply",
-        title: `Hi ${name}, we replied`,
+        title: `Hi ${greetingName(name)}, we replied`,
         intro: `There is a new response in your conversation about “${subject}”.`,
         action: "Read full reply",
       };
@@ -456,7 +465,7 @@ export async function sendSupportMessageNotification({
     replyTo: config.to,
     subject: copy.subject,
     text: [
-      `Hi ${name},`,
+      `Hi ${greetingName(name)},`,
       "",
       copy.lead,
       preview,
@@ -522,7 +531,7 @@ export async function sendSupportEmailReply({
     subject: emailSubject,
     ...(inReplyTo ? { headers: { "In-Reply-To": inReplyTo, References: inReplyTo } } : {}),
     text: [
-      `Hi ${name},`,
+      `Hi ${greetingName(name)},`,
       "",
       body,
       "",
@@ -536,7 +545,7 @@ export async function sendSupportEmailReply({
       eyebrow: "",
       closing: signature,
       title: "",
-      intro: `Hi ${name},`,
+      intro: `Hi ${greetingName(name)},`,
       contentHtml: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:25px;color:#344a5a">${safeBody}</div>`,
     }),
   });
@@ -565,13 +574,13 @@ export async function sendDirectSupportEmail({
     to: email,
     replyTo: mailbox?.address ?? config.to,
     subject,
-    text: [`Hi ${name},`, "", body, "", signature].join("\n"),
+    text: [`Hi ${greetingName(name)},`, "", body, "", signature].join("\n"),
     html: renderBrandEmail({
       preheader: body.slice(0, 140),
       eyebrow: "",
       closing: signature,
       title: "",
-      intro: `Hi ${name},`,
+      intro: `Hi ${greetingName(name)},`,
       contentHtml: `<p style="margin:0;font-family:Arial,sans-serif;font-size:15px;line-height:25px;color:#344a5a">${safeBody}</p>`,
     }),
   });
@@ -580,12 +589,12 @@ export async function sendDirectSupportEmail({
 export function feedbackEmailContent(name: string, subject: string, body: string, unsubscribeUrl: string) {
   const footer = `Stop receiving feedback requests: ${unsubscribeUrl}`;
   return {
-    text: [`Hi ${name},`, "", body, "", "ForexTestLab", "", footer].join("\n"),
+    text: [`Hi ${greetingName(name)},`, "", body, "", "ForexTestLab", "", footer].join("\n"),
     html: renderBrandEmail({
       preheader: subject,
       eyebrow: "Help improve ForexTestLab",
       title: subject,
-      intro: `Hi ${name},`,
+      intro: `Hi ${greetingName(name)},`,
       contentHtml: `<p style="font-size:15px;line-height:25px">${escapeHtml(body).replace(/\r?\n/g, "<br>")}</p><p style="margin-top:28px;font-size:12px"><a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe from feedback requests</a></p>`,
       closing: "ForexTestLab",
     }),

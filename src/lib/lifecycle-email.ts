@@ -32,7 +32,8 @@ function escape(value: string): string {
 }
 
 function firstName(name: string | null | undefined): string {
-  return name?.trim().split(/\s+/)[0] || "there";
+  const first = name?.trim().split(/\s+/)[0] ?? "";
+  return first && !first.includes("@") ? first : "there";
 }
 
 /** "23 October 2026", the way the emails name a date. */

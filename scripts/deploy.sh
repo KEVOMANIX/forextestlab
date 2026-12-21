@@ -92,10 +92,12 @@ case "${1:-deploy}" in
     version="$(node -p "require('./package.json').version")+$(git rev-parse --short=7 HEAD)"
     echo "Building $version into $target (live stays on ${current:-.next})"
     rm -rf "$target"
-    # tsconfig includes both slots' generated route types. The live slot's copy
-    # describes the previous release, so a removed route would fail this build's
+    # tsconfig includes every build folder's generated route types. The other
+    # folders describe older releases, so a removed route would fail this build's
     # type check. Those files are only for type checking; the server never reads them.
-    if [ -n "$current" ] && [ -d "$current/types" ]; then rm -rf "$current/types"; fi
+    for dir in .next .next-a .next-b; do
+      if [ "$dir" != "$target" ] && [ -d "$dir/types" ]; then rm -rf "$dir/types"; fi
+    done
     if ! NEXT_DIST_DIR="$target" npm run build >/tmp/build.log 2>&1; then
       echo "Build failed; the live site was not touched. See /tmp/build.log"; exit 1
     fi

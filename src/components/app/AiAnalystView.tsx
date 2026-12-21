@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUp, BarChart3, BookOpenText, ChevronDown, ClipboardList, MessageSquare, Loader2, Lock, Mic, MicOff, PanelLeft, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Plus, RotateCcw, Search, Sparkles, Square, Trash2, X } from "lucide-react";
+import { ArrowRight, ArrowUp, BookOpenText, ChevronDown, ClipboardList, Loader2, Lock, Mic, MicOff, PanelLeft, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Plus, RotateCcw, Search, Sparkles, Square, Trash2, X } from "lucide-react";
 
 import { CopyAnswer, RichText } from "./AiInsightsPanel";
 import { ProLock } from "./ProLock";
@@ -10,7 +10,7 @@ import { TradeLinkProvider, type TradeLinkResolver } from "./TradeFocusContext";
 import { useAiChat } from "./useAiChat";
 import { useSpeechInput } from "./useSpeechInput";
 import type { AnalystSessionCard } from "@/lib/ai/analyst";
-import { THREADS_STORAGE_KEY, displayTitle, groupThreads, isReviewTitle, threadTitle, type ChatSummary } from "@/lib/ai/analyst-threads";
+import { THREADS_STORAGE_KEY, displayTitle, groupThreads, threadTitle, type ChatSummary } from "@/lib/ai/analyst-threads";
 import type { Finding } from "@/lib/ai/findings";
 import { sessionRef } from "@/lib/ai/trade-query";
 
@@ -105,19 +105,13 @@ function SessionCard({ card, onReview, locked }: { card: AnalystSessionCard; onR
 }
 
 function ThreadRow({ thread, active, session, time, onOpen, onPin, onDelete }: { thread: ChatSummary; active: boolean; session: string; time: string; onOpen: () => void; onPin: () => void; onDelete: () => void }) {
-  const review = isReviewTitle(thread.title);
-  const Icon = review ? BarChart3 : MessageSquare;
   const title = displayTitle(thread.title);
   return (
-    <div className={`group relative flex items-center rounded-lg transition-colors ${active ? "bg-brand-400/10" : "hover:bg-[var(--app-hover)]"}`}>
-      <button type="button" onClick={onOpen} aria-current={active ? "true" : undefined} title={review || !thread.sessionId ? title : `${title} · ${session}`} className="flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-left after:absolute after:inset-0 after:rounded-lg">
-        <Icon size={13} className={`shrink-0 ${active ? "text-brand-400" : "app-muted opacity-75"}`} aria-hidden />
-        <span className={`min-w-0 flex-1 truncate text-[13px] ${active ? "font-semibold" : "font-medium"}`}>{title}</span>
-        <span className="shrink-0 text-[11px] app-muted transition-opacity group-focus-within:opacity-0 group-hover:opacity-0">{time}</span>
-      </button>
+    <div className={`group relative flex items-center rounded-lg transition-colors ${active ? "bg-[var(--app-panel-2)]" : "hover:bg-[var(--app-hover)]"}`}>
+      <button type="button" onClick={onOpen} aria-current={active ? "true" : undefined} title={`${title} · ${thread.sessionId ? `${session} · ` : ""}${time}`} className="min-w-0 flex-1 truncate px-2.5 py-2 text-left text-[13.5px] after:absolute after:inset-0 after:rounded-lg group-hover:pr-16">{title}</button>
       <span className="absolute right-1 top-1/2 z-10 flex -translate-y-1/2 gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-        <button type="button" onClick={onPin} aria-label={thread.pinned ? "Unpin chat" : "Pin chat"} title={thread.pinned ? "Unpin" : "Pin"} className="grid h-6 w-6 place-items-center rounded-md app-muted hover:bg-[var(--app-panel)] hover:text-brand-300">{thread.pinned ? <PinOff size={13} aria-hidden /> : <Pin size={13} aria-hidden />}</button>
-        <button type="button" onClick={onDelete} aria-label="Delete chat" title="Delete" className="grid h-6 w-6 place-items-center rounded-md app-muted hover:bg-[var(--app-panel)] hover:text-loss"><Trash2 size={13} aria-hidden /></button>
+        <button type="button" onClick={onPin} aria-label={thread.pinned ? "Unpin chat" : "Pin chat"} title={thread.pinned ? "Unpin" : "Pin"} className="grid h-6 w-6 place-items-center rounded-md app-muted hover:text-[var(--app-text)]">{thread.pinned ? <PinOff size={13} aria-hidden /> : <Pin size={13} aria-hidden />}</button>
+        <button type="button" onClick={onDelete} aria-label="Delete chat" title="Delete" className="grid h-6 w-6 place-items-center rounded-md app-muted hover:text-loss"><Trash2 size={13} aria-hidden /></button>
       </span>
     </div>
   );
@@ -383,9 +377,9 @@ export function AiAnalystView({
         <kbd className="font-sans text-[10px] app-muted">Ctrl K</kbd>
       </label>
       <div className="thin-scroll mt-2 min-h-0 flex-1 overflow-y-auto pr-0.5">
-        {([["Pinned", groups.pinned], ["Today", groups.today], ["Previous 7 days", groups.week], ...groups.months.map((month) => [month.label, month.threads] as const)] as const).map(([label, list]) => list.length > 0 && (
-          <section key={label} className="mt-3 first:mt-1" aria-label={`${label} chats`}>
-            <h2 className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] app-muted">{label}</h2>
+        {([["Pinned", groups.pinned], ["Recents", [...groups.today, ...groups.week, ...groups.months.flatMap((month) => month.threads)]]] as const).map(([label, list]) => list.length > 0 && (
+          <section key={label} className="mt-4 first:mt-1" aria-label={`${label} chats`}>
+            <h2 className="px-2.5 pb-1 text-[12.5px] font-medium app-muted">{label}</h2>
             <div className="space-y-px">{list.map((thread) => <ThreadRow key={thread.id} thread={thread} active={thread.id === activeId} session={sessionName(thread.sessionId)} time={ago(thread.updatedAt, now)} onOpen={() => void openThread(thread)} onPin={() => togglePin(thread)} onDelete={() => deleteThread(thread)} />)}</div>
           </section>
         ))}

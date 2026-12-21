@@ -10,49 +10,69 @@ import {
 } from "@/lib/auth/password-security";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
-type Stage = "verify" | "change" | "complete";
-const REAUTH_CODE_LENGTH = 8;
+type Stage = "request" | "code" | "change" | "complete";
+const CODE_LENGTH = 6;
+
+async function post(url: string, body?: unknown): Promise<{ ok: boolean; message?: string; expired?: boolean }> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  }).catch(() => null);
+  if (!response) return { ok: false, message: "Network error. Check your connection and try again." };
+  const data = (await response.json().catch(() => ({}))) as { message?: string; expired?: boolean };
+  return { ok: response.ok, ...data };
+}
+
+/** "482913" shows as "482 913" while typing. */
+function displayCode(digits: string): string {
+  return digits.length > 3 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits;
+}
 
 export function SecurePasswordForm({ email }: { email: string }) {
   const router = useRouter();
-  const [stage, setStage] = useState<Stage>("verify");
-  const [nonce, setNonce] = useState("");
+  const [stage, setStage] = useState<Stage>("request");
+  const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"send" | "verify" | "update" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const requirements = useMemo(() => passwordRequirements(password), [password]);
   const passwordsMatch = confirmation.length > 0 && confirmation === password;
-  const codeComplete = nonce.length === REAUTH_CODE_LENGTH;
 
   async function requestCode() {
-    const supabase = createBrowserSupabaseClient();
-    if (!supabase) {
-      setError("Password security is temporarily unavailable.");
-      return;
-    }
-
-    setBusy(true);
+    setBusy("send");
     setError(null);
     setMessage(null);
-    const { error: reauthenticationError } = await supabase.auth.reauthenticate();
-    if (reauthenticationError) {
-      setError(reauthenticationError.message);
-    } else {
-      setStage("change");
-      setMessage(`A verification code was sent to ${email}.`);
+    const result = await post("/api/account/password-code");
+    setBusy(null);
+    if (!result.ok) {
+      setError(result.message ?? "We couldn't send the code. Try again.");
+      return;
     }
-    setBusy(false);
+    setCode("");
+    setStage("code");
+    setMessage(`We sent a 6-digit code to ${email}. It expires in 10 minutes.`);
+  }
+
+  async function verifyCode(value = code) {
+    if (value.length !== CODE_LENGTH || busy) return;
+    setBusy("verify");
+    setError(null);
+    const result = await post("/api/account/password-code/verify", { code: value });
+    setBusy(null);
+    if (!result.ok) {
+      setError(result.message ?? "That code isn't right.");
+      return;
+    }
+    setMessage(null);
+    setStage("change");
   }
 
   async function updatePassword(event: React.FormEvent) {
     event.preventDefault();
-    if (!new RegExp(`^\\d{${REAUTH_CODE_LENGTH}}$`).test(nonce.trim())) {
-      setError(`Enter the ${REAUTH_CODE_LENGTH}-digit verification code from your email.`);
-      return;
-    }
     if (!isStrongPassword(password)) {
       setError("Your new password does not meet all security requirements.");
       return;
@@ -61,39 +81,26 @@ export function SecurePasswordForm({ email }: { email: string }) {
       setError("The passwords do not match.");
       return;
     }
-
-    const supabase = createBrowserSupabaseClient();
-    if (!supabase) {
-      setError("Password security is temporarily unavailable.");
-      return;
-    }
-
-    setBusy(true);
+    setBusy("update");
     setError(null);
-    const { error: updateError } = await supabase.auth.updateUser({
-      password,
-      nonce: nonce.trim(),
-    });
-    if (updateError) {
-      setError(
-        updateError.code === "reauthentication_not_valid"
-          ? "That verification code is incorrect or has expired. Request a new code and try again."
-          : updateError.message,
-      );
-      setBusy(false);
+    const result = await post("/api/account/password", { password });
+    if (!result.ok) {
+      setBusy(null);
+      setError(result.message ?? "We couldn't update your password.");
+      if (result.expired) {
+        setStage("request");
+      }
       return;
     }
-
-    // The security notice; the change itself has already succeeded.
-    void fetch("/api/account/password-changed", { method: "POST" }).catch(() => undefined);
-    const { error: signOutError } = await supabase.auth.signOut({ scope: "others" });
+    const supabase = createBrowserSupabaseClient();
+    const signOut = supabase ? await supabase.auth.signOut({ scope: "others" }) : { error: true };
+    setBusy(null);
     setStage("complete");
     setMessage(
-      signOutError
+      signOut.error
         ? "Your password was updated successfully."
         : "Your password was updated and your other sessions were signed out.",
     );
-    setBusy(false);
   }
 
   if (stage === "complete") {
@@ -133,9 +140,23 @@ export function SecurePasswordForm({ email }: { email: string }) {
             </p>
           </div>
         </div>
+        <ol className="mt-5 flex items-center gap-2 text-[11px] font-semibold" aria-label="Steps">
+          {(["Send code", "Confirm code", "New password"] as const).map((label, index) => {
+            const current = stage === "request" ? 0 : stage === "code" ? 1 : 2;
+            return (
+              <li key={label} className={`flex items-center gap-2 ${index <= current ? "text-brand-300" : "app-muted"}`} aria-current={index === current ? "step" : undefined}>
+                <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${index < current ? "bg-brand-400/20" : index === current ? "border border-brand-400/60" : "border app-border"}`}>
+                  {index < current ? <Check size={11} strokeWidth={3} aria-hidden /> : index + 1}
+                </span>
+                {label}
+                {index < 2 && <span className="h-px w-4 bg-[var(--app-border)] sm:w-8" aria-hidden />}
+              </li>
+            );
+          })}
+        </ol>
       </div>
 
-      {stage === "verify" ? (
+      {stage === "request" && (
         <div className="p-6 sm:p-8">
           <div className="rounded-xl border app-border bg-[var(--app-panel-2)]/60 p-4">
             <div className="flex gap-3">
@@ -143,100 +164,108 @@ export function SecurePasswordForm({ email }: { email: string }) {
               <div>
                 <p className="text-sm font-semibold">Email verification</p>
                 <p className="mt-1 text-sm leading-6 app-muted">
-                  We will send a one-time code to {email}. The code confirms this change is really yours.
+                  We will send a 6-digit code to {email}. The code confirms this change is really yours.
                 </p>
               </div>
             </div>
           </div>
           {error && <Feedback kind="error">{error}</Feedback>}
-          <button type="button" className="btn-primary mt-6 w-full" onClick={requestCode} disabled={busy}>
-            {busy ? <><Loader2 size={15} className="animate-spin" /> Sending code…</> : "Send verification code"}
+          <button type="button" className="btn-primary mt-6 w-full" onClick={requestCode} disabled={busy !== null}>
+            {busy === "send" ? <><Loader2 size={15} className="animate-spin" /> Sending code…</> : "Send verification code"}
           </button>
         </div>
-      ) : (
-        <form onSubmit={updatePassword} className="p-6 sm:p-8">
-          {message && <Feedback kind="success">{message}</Feedback>}
+      )}
 
+      {stage === "code" && (
+        <form
+          className="p-6 sm:p-8"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void verifyCode();
+          }}
+        >
+          {message && <Feedback kind="success">{message}</Feedback>}
           <label className="mt-5 block">
             <span className="mb-1.5 block text-sm font-medium">Verification code</span>
             <input
-              className="app-input w-full tracking-[0.35em]"
+              className="app-input w-full text-center font-mono text-2xl font-semibold tracking-[0.3em]"
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={REAUTH_CODE_LENGTH}
-              pattern={`[0-9]{${REAUTH_CODE_LENGTH}}`}
+              autoFocus
+              placeholder="000 000"
               aria-describedby="verification-code-status"
-              value={nonce}
+              value={displayCode(code)}
               onChange={(event) => {
-                setNonce(event.target.value.replace(/\D/g, "").slice(0, REAUTH_CODE_LENGTH));
+                const digits = event.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH);
+                setCode(digits);
                 setError(null);
+                if (digits.length === CODE_LENGTH) void verifyCode(digits);
               }}
               required
             />
           </label>
-
-          <p
-            id="verification-code-status"
-            role="status"
-            className={`mt-2 flex items-center gap-2 text-xs ${codeComplete ? "text-brand-300" : "app-muted"}`}
-          >
-            <span className={`grid h-4 w-4 place-items-center rounded-full ${codeComplete ? "bg-brand-400/15" : "border app-border"}`}>
-              {codeComplete && <Check size={11} strokeWidth={3} aria-hidden />}
-            </span>
-            {codeComplete
-              ? "Code entered. You can now choose a new password."
-              : `${nonce.length} of ${REAUTH_CODE_LENGTH} digits entered`}
+          <p id="verification-code-status" role="status" className="mt-2 text-xs app-muted">
+            {busy === "verify" ? "Checking code…" : `${code.length} of ${CODE_LENGTH} digits`}
           </p>
-
-          {codeComplete && (
-            <>
-              <PasswordField
-                label="New password"
-                value={password}
-                onChange={setPassword}
-                visible={showPassword}
-                onToggle={() => setShowPassword((current) => !current)}
-                autoComplete="new-password"
-              />
-              <PasswordField
-                label="Confirm new password"
-                value={confirmation}
-                onChange={setConfirmation}
-                visible={showPassword}
-                onToggle={() => setShowPassword((current) => !current)}
-                autoComplete="new-password"
-              />
-
-              <div className="mt-5 grid gap-2 rounded-xl border app-border bg-[var(--app-panel-2)]/55 p-4 sm:grid-cols-2">
-                {requirements.map((requirement) => (
-                  <p key={requirement.key} className={`flex items-center gap-2 text-xs ${requirement.met ? "text-brand-300" : "app-muted"}`}>
-                    <span className={`grid h-4 w-4 place-items-center rounded-full ${requirement.met ? "bg-brand-400/15" : "border app-border"}`}>
-                      {requirement.met && <Check size={11} strokeWidth={3} aria-hidden />}
-                    </span>
-                    {requirement.label}
-                  </p>
-                ))}
-                <p className={`flex items-center gap-2 text-xs ${passwordsMatch ? "text-brand-300" : "app-muted"}`}>
-                  <span className={`grid h-4 w-4 place-items-center rounded-full ${passwordsMatch ? "bg-brand-400/15" : "border app-border"}`}>
-                    {passwordsMatch && <Check size={11} strokeWidth={3} aria-hidden />}
-                  </span>
-                  Passwords match
-                </p>
-              </div>
-            </>
-          )}
-
           {error && <Feedback kind="error">{error}</Feedback>}
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-            <button type="button" className="btn-secondary" disabled={busy} onClick={requestCode}>
-              Resend code
+            <button type="button" className="btn-secondary" disabled={busy !== null} onClick={requestCode}>
+              {busy === "send" ? "Sending…" : "Resend code"}
             </button>
+            <button type="submit" className="btn-primary" disabled={busy !== null || code.length !== CODE_LENGTH}>
+              {busy === "verify" ? <><Loader2 size={15} className="animate-spin" /> Checking…</> : "Confirm code"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {stage === "change" && (
+        <form onSubmit={updatePassword} className="p-6 sm:p-8">
+          <Feedback kind="success">
+            <span className="inline-flex items-center gap-2"><Check size={14} strokeWidth={3} aria-hidden />Code confirmed. Choose your new password within 15 minutes.</span>
+          </Feedback>
+          <PasswordField
+            label="New password"
+            value={password}
+            onChange={setPassword}
+            visible={showPassword}
+            onToggle={() => setShowPassword((current) => !current)}
+            autoComplete="new-password"
+          />
+          <PasswordField
+            label="Confirm new password"
+            value={confirmation}
+            onChange={setConfirmation}
+            visible={showPassword}
+            onToggle={() => setShowPassword((current) => !current)}
+            autoComplete="new-password"
+          />
+
+          <div className="mt-5 grid gap-2 rounded-xl border app-border bg-[var(--app-panel-2)]/55 p-4 sm:grid-cols-2">
+            {requirements.map((requirement) => (
+              <p key={requirement.key} className={`flex items-center gap-2 text-xs ${requirement.met ? "text-brand-300" : "app-muted"}`}>
+                <span className={`grid h-4 w-4 place-items-center rounded-full ${requirement.met ? "bg-brand-400/15" : "border app-border"}`}>
+                  {requirement.met && <Check size={11} strokeWidth={3} aria-hidden />}
+                </span>
+                {requirement.label}
+              </p>
+            ))}
+            <p className={`flex items-center gap-2 text-xs ${passwordsMatch ? "text-brand-300" : "app-muted"}`}>
+              <span className={`grid h-4 w-4 place-items-center rounded-full ${passwordsMatch ? "bg-brand-400/15" : "border app-border"}`}>
+                {passwordsMatch && <Check size={11} strokeWidth={3} aria-hidden />}
+              </span>
+              Passwords match
+            </p>
+          </div>
+
+          {error && <Feedback kind="error">{error}</Feedback>}
+          <div className="mt-6 flex justify-end">
             <button
               type="submit"
               className="btn-primary"
-              disabled={busy || !codeComplete || !isStrongPassword(password) || !passwordsMatch}
+              disabled={busy !== null || !isStrongPassword(password) || !passwordsMatch}
             >
-              {busy ? <><Loader2 size={15} className="animate-spin" /> Updating…</> : "Update password"}
+              {busy === "update" ? <><Loader2 size={15} className="animate-spin" /> Updating…</> : "Update password"}
             </button>
           </div>
         </form>

@@ -12,6 +12,12 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.3.1 — 2026-12-21
+
+### Fixed
+- Change password: the code is now checked before the password fields appear, it is
+  6 digits (shown as "482 913"), and it arrives in the ForexTestLab branded email.
+
 ## 1.3.0 — 2026-12-21
 
 ### Added

@@ -731,3 +731,14 @@ model PineScript {
 
   @@index([userId, updatedAt])
 }
+
+/// The pending code for changing a signed-in account's password. One per
+/// account; a new request replaces it. Only a keyed hash of the code is kept.
+model PasswordChangeCode {
+  userId     String    @id
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+}

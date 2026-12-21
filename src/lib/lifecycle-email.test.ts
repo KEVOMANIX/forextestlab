@@ -4,6 +4,8 @@ import {
   accessGrantedEmail,
   accountDeletedEmail,
   conversationResolvedEmail,
+  formatVerificationCode,
+  passwordCodeEmail,
   proActivatedEmail,
   supportTeamAddedEmail,
   welcomeEmail,
@@ -39,5 +41,16 @@ describe("lifecycle emails", () => {
     expect(accountDeletedEmail("K").text).not.toContain("subscription");
     expect(accountDeletedEmail("K", "cancelled").text).toContain("won't be charged again");
     expect(accountDeletedEmail("K", "failed").text).toContain("couldn't cancel");
+  });
+});
+
+describe("password code email", () => {
+  it("shows the code as two groups of three", () => {
+    expect(formatVerificationCode("482913")).toBe("482 913");
+    const email = passwordCodeEmail({ name: "Kelvin Mwaniki", code: "482913", minutes: 10 });
+    expect(email.text).toContain("482 913");
+    expect(email.options.contentHtml).toContain("482 913");
+    expect(email.options.preheader).toContain("482 913");
+    expect(email.subject).not.toContain("482");
   });
 });

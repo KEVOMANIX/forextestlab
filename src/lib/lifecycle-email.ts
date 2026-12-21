@@ -468,3 +468,37 @@ export function accountDeletedEmail(name: string | null | undefined, subscriptio
     },
   };
 }
+
+/** "482913" → "482 913": two groups of three are easier to read and type. */
+export function formatVerificationCode(code: string): string {
+  return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
+export function passwordCodeEmail(input: { name: string | null | undefined; code: string; minutes: number }): LifecycleEmail {
+  const code = formatVerificationCode(input.code);
+  return {
+    subject: "Your ForexTestLab verification code",
+    text: [
+      `Hi ${firstName(input.name)},`,
+      "",
+      `Your verification code is: ${code}`,
+      "",
+      `Enter it on the Change password page. It expires in ${input.minutes} minutes and works once.`,
+      "Didn't ask to change your password? Ignore this email; your password stays the same.",
+    ].join("\n"),
+    options: {
+      preheader: `Your code is ${code}. It expires in ${input.minutes} minutes.`,
+      eyebrow: "Security",
+      title: "Your verification code",
+      intro: `Hi ${firstName(input.name)}, use this code to confirm it's you and choose a new password.`,
+      contentHtml: `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="${box}">
+        <tr><td align="center" style="padding:22px 16px 18px">
+          <p style="margin:0;font-family:Arial,sans-serif;font-size:12px;line-height:18px;text-transform:uppercase;letter-spacing:1.5px;color:#7a8b98">Verification code</p>
+          <p style="margin:8px 0 0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:34px;line-height:42px;font-weight:700;letter-spacing:6px;color:#142433">${escape(code)}</p>
+          <p style="margin:8px 0 0;font-family:Arial,sans-serif;font-size:13px;line-height:20px;color:#526574">Expires in ${input.minutes} minutes · works once</p>
+        </td></tr>
+      </table>${note("<strong>Didn't ask for this?</strong> Ignore this email; your password stays the same. Never share this code: ForexTestLab staff will never ask for it.")}`,
+      closing: "ForexTestLab Support",
+    },
+  };
+}

@@ -832,8 +832,12 @@ The visual system deliberately separates product identity from trading results:
     state only; receipts stay with the providers), access ending in 3 days
     (`access-reminders.ts`, run by the monitor, only while `BILLING_ENABLED`),
     access granted / revoked (admin users), support team added or role changed,
-    conversation resolved, password changed (`/api/account/password-changed`,
-    called by the password form) and account deleted. Deleting an account
+    conversation resolved, password changed (sent by `/api/account/password`)
+    and account deleted. Changing a password while signed in no longer uses
+    Supabase reauthentication: `/api/account/password-code` emails our own
+    branded 6-digit code (`PasswordChangeCode`, HMAC only, 10 min, 5 tries),
+    `/password-code/verify` confirms it before the password fields show, and
+    `/api/account/password` sets it with the admin API within 15 minutes. Deleting an account
     first cancels live Paddle/Paystack subscriptions; a refusal is audited as
     `billing.cancel_on_delete_failed` and alerts the team.
   - Supabase sends sign-up, reset, email-change, magic-link, invite and

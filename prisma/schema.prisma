@@ -353,6 +353,10 @@ model ProductFeedback {
   sessionId String?
   rating    Int
   comment   String?
+  /// "session" (rating a finished backtest) or "prompt" (the occasional in-app popup).
+  source    String   @default("session")
+  /// Prompt only: what the trader would improve first.
+  area      String?
   createdAt DateTime @default(now())
 
   @@index([createdAt])

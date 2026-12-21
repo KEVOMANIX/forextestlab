@@ -2,6 +2,7 @@ import { Activity, CheckCircle2, MessageSquareText, MousePointerClick, Users } f
 
 import { AdminPageHeader, AdminStat, AdminTable, adminTd, adminTh } from "@/components/admin/AdminUI";
 import { requireAdmin } from "@/lib/admin";
+import { FEEDBACK_AREAS } from "@/lib/feedback/prompt";
 import { prisma } from "@/lib/db";
 import { formatNewYorkDateTime } from "@/lib/date-time";
 
@@ -57,7 +58,7 @@ export default async function AdminAnalyticsPage() {
       <article className="panel p-5 sm:p-6"><h2 className="text-lg font-semibold">Event funnel</h2><AdminTable label="Product events"><thead><tr><th className={adminTh}>Event</th><th className={adminTh}>People</th><th className={adminTh}>Total events</th></tr></thead><tbody>{funnel.map((row) => <tr key={row.name}><td className={`${adminTd} font-semibold`}>{row.name.replaceAll("_", " ")}</td><td className={adminTd}>{Number(row.people)}</td><td className={adminTd}>{Number(row.events)}</td></tr>)}</tbody></AdminTable></article>
       <article className="panel p-5 sm:p-6"><h2 className="text-lg font-semibold">Most viewed pages</h2><AdminTable label="Page views"><thead><tr><th className={adminTh}>Path</th><th className={adminTh}>Views</th></tr></thead><tbody>{topPaths.map((row) => <tr key={row.path}><td className={`${adminTd} font-mono text-xs`}>{row.path}</td><td className={adminTd}>{row._count}</td></tr>)}</tbody></AdminTable></article>
     </section>
-    <article className="panel mt-6 p-5 sm:p-6"><h2 className="text-lg font-semibold">Recent feedback</h2><AdminTable label="Product feedback"><thead><tr><th className={adminTh}>Rating</th><th className={adminTh}>Comment</th><th className={adminTh}>Session</th><th className={adminTh}>Received</th></tr></thead><tbody>{feedback.map((item) => <tr key={item.id}><td className={`${adminTd} font-semibold`}>{item.rating}/5</td><td className={`${adminTd} max-w-xl text-xs`}>{item.comment || "No comment"}</td><td className={`${adminTd} font-mono text-[10px] app-muted`}>{item.sessionId ?? "—"}</td><td className={`${adminTd} text-xs app-muted`}>{formatNewYorkDateTime(item.createdAt)}</td></tr>)}</tbody></AdminTable></article>
+    <article className="panel mt-6 p-5 sm:p-6"><h2 className="text-lg font-semibold">Recent feedback</h2><AdminTable label="Product feedback"><thead><tr><th className={adminTh}>Rating</th><th className={adminTh}>From</th><th className={adminTh}>Improve first</th><th className={adminTh}>Comment</th><th className={adminTh}>Session</th><th className={adminTh}>Received</th></tr></thead><tbody>{feedback.map((item) => <tr key={item.id}><td className={`${adminTd} font-semibold`}>{item.rating}/5</td><td className={`${adminTd} text-xs app-muted`}>{item.source === "prompt" ? "Popup" : "Session rating"}</td><td className={`${adminTd} text-xs`}>{FEEDBACK_AREAS.find((area) => area.key === item.area)?.label ?? "—"}</td><td className={`${adminTd} max-w-xl text-xs`}>{item.comment || "No comment"}</td><td className={`${adminTd} font-mono text-[10px] app-muted`}>{item.sessionId ?? "—"}</td><td className={`${adminTd} text-xs app-muted`}>{formatNewYorkDateTime(item.createdAt)}</td></tr>)}</tbody></AdminTable></article>
   </>;
 }
 

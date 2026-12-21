@@ -12,6 +12,14 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.3.0 — 2026-12-21
+
+### Added
+- An occasional in-app feedback popup: how's it going (five faces), what to improve
+  first, and an optional note. It appears rarely: accounts 3+ days old, about 30% of
+  visits, after 45 seconds on a calm page (never during a replay), not again for 60
+  days after answering or 21 days after "Not now". Answers appear in Admin → Analytics.
+
 ## 1.2.8 — 2026-12-21
 
 ### Changed

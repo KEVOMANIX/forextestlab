@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { AppFooter } from "@/components/app/AppFooter";
 import { AppNav } from "@/components/app/AppNav";
 import { DeploymentRefresh } from "@/components/app/DeploymentRefresh";
+import { FeedbackPrompt } from "@/components/app/FeedbackPrompt";
 import { HiddenOnFullScreen } from "@/components/app/HiddenOnFullScreen";
 import { AppThemeProvider } from "@/components/app/ThemeContext";
 import { THEME_COOKIE, isAppTheme } from "@/lib/ui/app-theme";
@@ -54,6 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {children}
           </main>
           <HiddenOnFullScreen><AppFooter /></HiddenOnFullScreen>
+          {user && <FeedbackPrompt />}
         </div>
       </div>
     </AppThemeProvider>

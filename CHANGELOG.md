@@ -12,6 +12,12 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.2.2 — 2026-12-21
+
+### Fixed
+- Support inbox: HTML emails now show with padding and one readable font instead of
+  text pressed against the card edge in mixed Times/Arial.
+
 ## 1.2.1 — 2026-12-16
 
 ### Fixed

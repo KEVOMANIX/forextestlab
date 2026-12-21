@@ -37,8 +37,13 @@ function notFound() {
 function wrap(html: string) {
   const head =
     '<base target="_blank"><meta name="referrer" content="no-referrer">' +
-    "<style>html,body{margin:0!important;padding:0;background:#fff;color:#202124}" +
-    "body{font-family:Arial,Helvetica,sans-serif;font-size:14px;overflow-x:auto;overflow-y:hidden}" +
+    "<style>html{margin:0!important;padding:0;background:#fff}" +
+    "body{margin:0!important;padding:20px 24px!important;background:#fff;color:#202124;" +
+    "font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;overflow-x:auto;overflow-y:hidden;" +
+    "word-wrap:break-word}" +
+    // One readable font for the whole message (senders often mix Times and Arial); code stays monospace.
+    "body :not(pre):not(code):not(kbd):not(samp):not(tt){font-family:Arial,Helvetica,sans-serif!important}" +
+    "p{margin:0 0 12px}a{color:#1a73e8}" +
     "img{max-width:100%;height:auto}</style>";
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (tag) => tag + head);
   return `<!doctype html><html><head>${head}</head><body>${html}</body></html>`;

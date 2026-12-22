@@ -12,6 +12,10 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.3.4
+
+- Features page: the Decision journal, Strategy analytics and Saved sessions cards are now equal widths, with their previews lined up along the bottom.
+
 ## 1.3.3 — 2026-12-21
 
 - AI Analyst chat list is plainer: titles only under Pinned and Recents,

@@ -12,6 +12,10 @@ version: bump `version` in package.json (`npm version minor --no-git-tag-version
 add a section here, commit, tag `vX.Y.Z`, push with `--tags`, and run
 `scripts/deploy.sh` on the server.
 
+## 1.3.6
+
+- Homepage: the full Pine Script section (capabilities list and Pine Editor example) now appears after the product preview, replacing the short Strategy Lab line at the bottom. Shared with the Features page.
+
 ## 1.3.5
 
 - Features page: new Pine Script section covering v6 strategies and indicators, the Pine Editor on the replay chart, strategy tests with tick-accurate fills, and the AI script assistant.
